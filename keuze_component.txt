@@ -1,1 +1,5 @@
 https://github.com/keyestudio/KS3025-KS3025F-Keyestudio-Raspberry-Pi-Pico-Learning-Kit-Complete-Edition-Python/blob/master/Python_Raspberry-Pi/2.Projects/Project%2013%EF%BC%9APassive%20Buzzer.md
+
+De keuze voor een Passive Buzzer versus een Active Buzzer komt omdat de Passive Buzzer een mogelijkheid heeft om het geluid dat die afspeelt in verschillende frequenties te doen. Door hier voor te kiezen kunnen wij zelf bepalen wat voor volume/kabaal er uit komt om het project zo variabel mogelijk te kunnen maken.
+
+Een Passive Buzzer is een geïntegreerde elektronische zoemer zonder interne trillingsbron. Deze moet worden aangestuurd door een blokgolf met een frequentie van 200 tot 5000 Hz; een gelijkstroomsignaal is hiervoor niet geschikt. Hoewel beide typen zoemers er qua uiterlijk erg op elkaar lijken, is de variant met een groene printplaat een Passive Buzzer, terwijl de variant met zwarte tape een Active Buzzer is. Bij Passive Buzzers maakt de polariteit niet uit, terwijl bij Active Buzzer wel onderscheid moet worden gemaakt tussen de positieve en negatieve pool.
