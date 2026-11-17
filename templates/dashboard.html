@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block title %}Menu &amp; Inzichten — Snackbox Kantine{% endblock %}
+
+{% block content %}
+<section class="kpi-grid" aria-label="Dagelijkse snackstatistieken">
+  <article class="kpi-card highlight">
+    <span class="kpi-tag">Vandaag gepakt</span>
+    <p class="kpi-number" id="kpi-today-count">{{ stats.vandaag.aantal }}x</p>
+    <p class="kpi-sub">Aantal geldige pakmomenten</p>
+  </article>
+
+  <article class="kpi-card">
+    <span class="kpi-tag">Vandaag verdwenen</span>
+    <p class="kpi-number" id="kpi-today-grams">{{ "%.1f"|format(stats.vandaag.totaal_gram) }} g</p>
+    <p class="kpi-sub">Gewichtsafname uit de bak</p>
+  </article>
+
+  <article class="kpi-card">
+    <span class="kpi-tag">Piek-snackuur</span>
+    <p class="kpi-number" id="kpi-peak-hour">{{ stats.piekuur.label }}</p>
+    <p class="kpi-sub" id="kpi-peak-sub">{{ stats.piekuur.aantal }}x betrapt in dit uur</p>
+  </article>
+
+  <article class="kpi-card">
+    <span class="kpi-tag">Totaal gemeten</span>
+    <p class="kpi-number" id="kpi-total-grams">{{ "%.0f"|format(stats.totaal.totaal_gram) }} g</p>
+    <p class="kpi-sub" id="kpi-total-sub">{{ stats.totaal.aantal }}x • gem. {{ "%.1f"|format(stats.totaal.gem_gram) }} g/keer</p>
+  </article>
+</section>
+
+<section class="main-grid">
+  <div class="stack-col">
+    <!-- Grafiek 1: Per dag (laatste 7 dagen) -->
+    <article class="panel">
+      <div class="panel-head">
+        <h2 class="panel-title">Dagmenu: Grammen per dag</h2>
+        <span class="panel-meta">Laatste 7 dagen (aantal + gram)</span>
+      </div>
+      <div class="bar-chart" id="daily-chart">
+        {% set ns = namespace(max_g=10) %}
+        {% for d in stats.per_dag %}
+          {% if d.totaal_gram > ns.max_g %}{% set ns.max_g = d.totaal_gram %}{% endif %}
+        {% endfor %}
+        {% for d in stats.per_dag %}
+          {% set pct = ((d.totaal_gram / ns.max_g) * 100)|round(0)|int if ns.max_g > 0 else 0 %}
+          <div class="bar-col" title="{{ d.datum }}: {{ d.aantal }}x ({{ d.totaal_gram }}g)">
+            <span class="bar-val">{{ "%.0f"|format(d.totaal_gram) }}g</span>
+            <div class="bar-track">
+              <div class="bar-fill {% if loop.last %}mustard{% endif %}" style="height: {{ pct }}%;"></div>
+            </div>
+            <span class="bar-lbl">{{ d.dag_kort }}<small>{{ d.aantal }}x</small></span>
+          </div>
+        {% endfor %}
+      </div>
+    </article>
+
+    <!-- Grafiek 2: Piekuren van de dag (00 - 23) -->
+    <article class="panel">
+      <div class="panel-head">
+        <h2 class="panel-title">Spitsuur: Wanneer wordt er gesnackt?</h2>
+        <span class="panel-meta">Verdeling over 24 uur</span>
+      </div>
+      <div class="hour-chart" id="hour-chart">
+        {% set hns = namespace(max_c=1) %}
+        {% for h in stats.piekuren %}
+          {% if h.aantal > hns.max_c %}{% set hns.max_c = h.aantal %}{% endif %}
+        {% endfor %}
+        {% for h in stats.piekuren %}
+          {% set hpct = ((h.aantal / hns.max_c) * 100)|round(0)|int if hns.max_c > 0 else 0 %}
+          <div class="hour-col" title="{{ h.label }}:00 — {{ h.aantal }}x ({{ h.totaal_gram }}g)">
+            <div class="hour-track">
+              <div class="hour-fill {% if h.aantal == hns.max_c and h.aantal > 0 %}peak{% endif %}" style="height: {{ hpct }}%;"></div>
+            </div>
+            <span class="hour-lbl">{{ h.label if h.uur % 3 == 0 else '' }}</span>
+          </div>
+        {% endfor %}
+      </div>
+    </article>
+  </div>
+
+  <div class="stack-col">
+    <!-- Bonnenprinter: Laatste pakmomenten -->
+    <article class="receipt" aria-label="Bonnenprinter recente pakmomenten">
+      <div class="receipt-header">
+        <h3>*** KANTINE BON ***</h3>
+        <p>LAATSTE PAKMOMENTEN • LIVE LOG</p>
+      </div>
+      <ul class="receipt-list" id="receipt-list">
+        {% for ev in recent_events %}
+        <li class="receipt-item">
+          <div>
+            <span class="receipt-who">{{ ev.persoon }}</span>
+            <span class="receipt-time">{{ ev.datum[5:] }} {{ ev.tijd[:5] }}</span>
+          </div>
+          <span class="receipt-gram">-{{ "%.1f"|format(ev.gram) }} g</span>
+        </li>
+        {% else %}
+        <li class="receipt-item"><span>Nog geen pakmomenten gemeten.</span></li>
+        {% endfor %}
+      </ul>
+      <div class="receipt-footer">
+        <a href="{{ url_for('hall_of_shame') }}" class="btn btn-mustard btn-sm">Bekijk alle foto's &rarr;</a>
+      </div>
+    </article>
+
+    <!-- Top Snackers (US7 voorbereiding) -->
+    <article class="panel">
+      <div class="panel-head">
+        <h2 class="panel-title">Top Snackers</h2>
+        <span class="panel-meta">Op basis van tags</span>
+      </div>
+      <div class="snacker-list" id="snacker-list">
+        {% for s in stats.top_snackers %}
+        <div class="snacker-row">
+          <span>#{{ loop.index }} {{ s.persoon }}</span>
+          <span><strong>{{ "%.1f"|format(s.totaal_gram) }} g</strong> ({{ s.aantal }}x)</span>
+        </div>
+        {% else %}
+        <div class="snacker-row"><span>Nog niemand betrapt</span></div>
+        {% endfor %}
+      </div>
+    </article>
+  </div>
+</section>
+{% endblock %}

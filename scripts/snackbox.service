@@ -1,0 +1,17 @@
+[Unit]
+Description=Snackbox Dashboard & Sensor Service
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=pi
+WorkingDirectory=/home/pi/snackbox
+Environment=SNACKBOX_MODE=pi
+Environment=SNACKBOX_PORT=5000
+ExecStart=/usr/bin/python3 /home/pi/snackbox/app.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

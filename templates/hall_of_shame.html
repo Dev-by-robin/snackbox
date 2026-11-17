@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Hall of Shame — Snackbox Kantine{% endblock %}
+
+{% block content %}
+<section class="filter-bar" aria-label="Filter op persoon">
+  <div>
+    <strong>HALL OF SHAME</strong>
+    <span class="panel-meta">({{ events|length }} betrappingen, nieuwste bovenaan)</span>
+  </div>
+  <div class="filter-pills">
+    <a href="{{ url_for('hall_of_shame', persoon='alle') }}"
+       class="filter-pill {% if selected_persoon == 'alle' %}active{% endif %}">Alle</a>
+    {% for p in personen %}
+    <a href="{{ url_for('hall_of_shame', persoon=p) }}"
+       class="filter-pill {% if selected_persoon == p %}active{% endif %}">{{ p }}</a>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="shame-grid" id="shame-grid" aria-label="Foto-overzicht van pakmomenten">
+  {% for ev in events %}
+  <article class="polaroid" data-event-id="{{ ev.id }}">
+    <div class="polaroid-tape"></div>
+    <div class="polaroid-img-wrap">
+      <img src="{{ url_for('static', filename='photos/' + ev.foto_bestandsnaam) }}"
+           alt="Pakmoment op {{ ev.datum }} om {{ ev.tijd }}" loading="lazy">
+      <span class="gram-sticker">-{{ "%.1f"|format(ev.gram) }} g</span>
+    </div>
+    <div class="polaroid-meta">
+      <strong>{{ ev.datum }} • {{ ev.tijd[:5] }}</strong>
+      <span class="tag-badge" id="tag-label-{{ ev.id }}">{{ ev.persoon }}</span>
+    </div>
+    <form class="tag-form" data-event-id="{{ ev.id }}">
+      <input type="text" class="tag-input" name="persoon"
+             placeholder="Wie is dit? (tag naam)" value="{{ '' if ev.persoon == 'Onbekend' else ev.persoon }}"
+             maxlength="40" aria-label="Naam taggen">
+      <button type="submit" class="btn btn-mustard btn-sm">Tag</button>
+    </form>
+  </article>
+  {% else %}
+  <article class="panel">
+    <p>Nog geen foto's in de Hall of Shame. Klik rechtsboven op <strong>Simuleer pakmoment</strong> om te testen!</p>
+  </article>
+  {% endfor %}
+</section>
+{% endblock %}

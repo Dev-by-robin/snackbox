@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Snackbox Kantine{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/snackbar.css') }}">
+</head>
+<body data-page="{{ active_page }}">
+  <div class="container">
+    <header class="menu-header">
+      <div class="brand">
+        <div class="brand-badge">SB</div>
+        <div>
+          <h1 class="brand-title">Snackbox Kantine</h1>
+          <p class="brand-sub">Eerlijke weegschaal • Betrapt op beeld • Raspberry Pi</p>
+        </div>
+      </div>
+      <div class="header-right">
+        <span class="status-pill">
+          <span class="pulse-dot"></span>
+          <span id="header-sensor-mode">
+            {% if sensor_mode == 'pi' %}PI SENSOREN LIVE{% else %}DEMO-MODUS{% endif %}
+          </span>
+        </span>
+      </div>
+    </header>
+
+    <nav class="nav-bar" aria-label="Hoofdnavigatie">
+      <div class="nav-tabs">
+        <a href="{{ url_for('dashboard') }}" class="nav-tab {% if active_page == 'dashboard' %}active{% endif %}">
+          Menu &amp; Inzichten
+        </a>
+        <a href="{{ url_for('hall_of_shame') }}" class="nav-tab {% if active_page == 'hall_of_shame' %}active{% endif %}">
+          Hall of Shame
+        </a>
+      </div>
+      <div class="refresh-note">
+        Auto-verversing: elke 8 sec • Drempel: &ge; 5g na 1,5s
+      </div>
+    </nav>
+
+    <section class="control-strip" aria-label="Live weegschaal en testknoppen">
+      <div class="lcd-scale">
+        <div class="lcd-label">BAK GEWICHT (HX711)</div>
+        <div class="lcd-value" id="lcd-weight">{{ "%.1f"|format(bak_status.huidig_gewicht) }} g</div>
+      </div>
+
+      <div class="scale-meter-wrap">
+        <div class="scale-meter-bar" title="Vulpercentage van de snackbak">
+          <div class="scale-meter-fill" id="scale-meter-fill" style="width: {{ bak_status.vulpercentage }}%;"></div>
+        </div>
+        <div class="sensor-msg" id="sensor-msg">{{ bak_status.laatste_melding }}</div>
+      </div>
+
+      <div class="sim-actions">
+        <button type="button" class="btn btn-ketchup btn-sm" id="btn-sim-grab">
+          Simuleer pakmoment
+        </button>
+        <button type="button" class="btn btn-paper btn-sm" id="btn-sim-hand" title="Test US1: hand in bak zonder iets te pakken">
+          Hand zonder pakken
+        </button>
+        <button type="button" class="btn btn-pickle btn-sm" id="btn-sim-refill" title="Test US1: bak bijvullen">
+          Bak bijvullen (+150g)
+        </button>
+      </div>
+    </section>
+
+    <main>
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="{{ url_for('static', filename='js/snackbar.js') }}"></script>
+</body>
+</html>

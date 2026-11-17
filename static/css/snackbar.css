@@ -1,0 +1,819 @@
+/* ==========================================================================
+   SNACKBOX — Retro Snackbar & Kantine Stijl
+   Warm crèmekleurig menu-bord, ketchup-rood, mosterdgeel & bonnenprinter.
+   100% offline-bestendig (geen externe fonts of CDN's nodig op de Raspberry Pi).
+   ========================================================================== */
+
+:root {
+  --cream: #FAF3E3;
+  --paper: #FFFDF7;
+  --paper-alt: #F4E9D2;
+  --ink: #1E1B18;
+  --ink-muted: #5C5349;
+  --ketchup: #D93829;
+  --ketchup-dark: #B0271A;
+  --mustard: #F2B705;
+  --mustard-soft: #FDE59B;
+  --pickle: #2E7D5B;
+  --lcd-bg: #1B241E;
+  --lcd-fg: #8CE99A;
+  --shadow: 4px 4px 0 var(--ink);
+  --shadow-lg: 6px 6px 0 var(--ink);
+  --radius: 6px;
+  --font-display: "Arial Narrow", "Trebuchet MS", "Segoe UI", sans-serif;
+  --font-body: "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "Consolas", "Courier New", monospace;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--font-body);
+  background-color: var(--cream);
+  /* Subtiel kantine-tegel / menu-raster */
+  background-image:
+    linear-gradient(to right, rgba(30, 27, 24, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(30, 27, 24, 0.045) 1px, transparent 1px);
+  background-size: 28px 28px;
+  min-height: 100vh;
+}
+
+.container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 20px 18px 48px;
+}
+
+/* ---------- Menu-bord Header ---------- */
+.menu-header {
+  background: var(--ketchup);
+  color: var(--paper);
+  border: 3px solid var(--ink);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lg);
+  padding: 18px 22px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.brand-badge {
+  width: 54px;
+  height: 54px;
+  background: var(--mustard);
+  color: var(--ink);
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-mono);
+  font-weight: 900;
+  font-size: 1.35rem;
+  box-shadow: 2px 2px 0 var(--ink);
+  flex-shrink: 0;
+}
+
+.brand-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.55rem, 2.8vw, 2.15rem);
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  line-height: 1.05;
+  text-shadow: 2px 2px 0 var(--ink);
+}
+
+.brand-sub {
+  margin: 4px 0 0;
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  color: var(--mustard-soft);
+}
+
+.header-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--ink);
+  color: var(--mustard);
+  border: 2px solid var(--ink);
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.pulse-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--lcd-fg);
+  box-shadow: 0 0 0 0 rgba(140, 233, 154, 0.8);
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0% { box-shadow: 0 0 0 0 rgba(140, 233, 154, 0.75); }
+  70% { box-shadow: 0 0 0 7px rgba(140, 233, 154, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(140, 233, 154, 0); }
+}
+
+/* ---------- Navigatie Tabs ---------- */
+.nav-bar {
+  margin-top: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.nav-tabs {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.nav-tab {
+  text-decoration: none;
+  color: var(--ink);
+  background: var(--paper);
+  border: 2.5px solid var(--ink);
+  border-radius: var(--radius);
+  padding: 10px 18px;
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 1rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  box-shadow: var(--shadow);
+  transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.12s ease;
+}
+
+.nav-tab:hover {
+  background: var(--mustard-soft);
+  transform: translate(-1px, -1px);
+  box-shadow: 5px 5px 0 var(--ink);
+}
+
+.nav-tab.active {
+  background: var(--mustard);
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0 var(--ink);
+}
+
+.refresh-note {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+  background: var(--paper);
+  border: 2px dashed var(--ink);
+  padding: 6px 12px;
+  border-radius: var(--radius);
+}
+
+/* ---------- Tactiele Knoppen ---------- */
+.btn {
+  appearance: none;
+  cursor: pointer;
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 0.95rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 10px 16px;
+  border: 2.5px solid var(--ink);
+  border-radius: var(--radius);
+  box-shadow: 3px 3px 0 var(--ink);
+  transition: transform 0.06s ease, box-shadow 0.06s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.btn:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 var(--ink);
+}
+
+.btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--ink);
+}
+
+.btn-ketchup {
+  background: var(--ketchup);
+  color: var(--paper);
+}
+
+.btn-mustard {
+  background: var(--mustard);
+  color: var(--ink);
+}
+
+.btn-pickle {
+  background: var(--pickle);
+  color: var(--paper);
+}
+
+.btn-paper {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.btn-sm {
+  padding: 6px 11px;
+  font-size: 0.82rem;
+}
+
+/* ---------- Live Status & Simulator Balk ---------- */
+.control-strip {
+  margin-top: 18px;
+  background: var(--paper);
+  border: 2.5px solid var(--ink);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 14px 18px;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 18px;
+}
+
+.lcd-scale {
+  background: var(--lcd-bg);
+  color: var(--lcd-fg);
+  border: 3px solid var(--ink);
+  border-radius: 4px;
+  padding: 8px 14px;
+  font-family: var(--font-mono);
+  min-width: 175px;
+}
+
+.lcd-label {
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.8;
+}
+
+.lcd-value {
+  font-size: 1.55rem;
+  font-weight: 900;
+  line-height: 1.15;
+}
+
+.scale-meter-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.scale-meter-bar {
+  height: 18px;
+  background: var(--paper-alt);
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.scale-meter-fill {
+  height: 100%;
+  background: repeating-linear-gradient(
+    45deg,
+    var(--mustard),
+    var(--mustard) 10px,
+    #e5a900 10px,
+    #e5a900 20px
+  );
+  border-right: 2px solid var(--ink);
+  transition: width 0.35s ease;
+}
+
+.sensor-msg {
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  color: var(--ink);
+}
+
+.sim-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* ---------- KPI Tegels (Menu-kaarten) ---------- */
+.kpi-grid {
+  margin-top: 18px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.kpi-card {
+  background: var(--paper);
+  border: 2.5px solid var(--ink);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 14px 16px;
+  position: relative;
+}
+
+.kpi-card.highlight {
+  background: var(--mustard-soft);
+}
+
+.kpi-tag {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  background: var(--ink);
+  color: var(--mustard);
+  padding: 2px 8px;
+  border-radius: 3px;
+}
+
+.kpi-number {
+  margin: 10px 0 2px;
+  font-family: var(--font-display);
+  font-size: 2.15rem;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.kpi-sub {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--ink-muted);
+}
+
+/* ---------- Hoofdgrid: Grafieken + Bonnenprinter ---------- */
+.main-grid {
+  margin-top: 18px;
+  display: grid;
+  grid-template-columns: 1.55fr 1fr;
+  gap: 18px;
+  align-items: start;
+}
+
+.stack-col {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.panel {
+  background: var(--paper);
+  border: 2.5px solid var(--ink);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 16px 18px;
+}
+
+.panel-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  border-bottom: 2px dashed var(--ink);
+  padding-bottom: 10px;
+  margin-bottom: 14px;
+}
+
+.panel-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.panel-meta {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+}
+
+/* ---------- Retro Staafdiagrammen ---------- */
+.bar-chart {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 10px;
+  align-items: end;
+  height: 195px;
+  padding-top: 22px;
+}
+
+.bar-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 100%;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.bar-val {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.bar-track {
+  width: 100%;
+  max-width: 48px;
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  background: var(--paper-alt);
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  padding: 2px;
+}
+
+.bar-fill {
+  width: 100%;
+  background: var(--ketchup);
+  border-top: 2px solid var(--ink);
+  border-radius: 2px;
+  transition: height 0.3s ease;
+  min-height: 2px;
+}
+
+.bar-fill.mustard {
+  background: var(--mustard);
+}
+
+.bar-lbl {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-align: center;
+  line-height: 1.15;
+}
+
+.bar-lbl small {
+  display: block;
+  font-weight: 400;
+  color: var(--ink-muted);
+  font-size: 0.68rem;
+}
+
+/* Piekuren (24 uur) */
+.hour-chart {
+  display: grid;
+  grid-template-columns: repeat(24, minmax(0, 1fr));
+  gap: 4px;
+  align-items: end;
+  height: 135px;
+  padding-top: 14px;
+}
+
+.hour-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 100%;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.hour-track {
+  width: 100%;
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  background: var(--paper-alt);
+  border: 1.5px solid var(--ink);
+  border-radius: 2px;
+}
+
+.hour-fill {
+  width: 100%;
+  background: var(--mustard);
+  transition: height 0.3s ease;
+}
+
+.hour-fill.peak {
+  background: var(--ketchup);
+}
+
+.hour-lbl {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  color: var(--ink-muted);
+}
+
+/* ---------- Bonnenprinter (Receipt Log) ---------- */
+.receipt {
+  background: #FFFEFA;
+  border-left: 2.5px solid var(--ink);
+  border-right: 2.5px solid var(--ink);
+  box-shadow: var(--shadow);
+  padding: 18px 16px;
+  font-family: var(--font-mono);
+  position: relative;
+}
+
+.receipt::before,
+.receipt::after {
+  content: "";
+  display: block;
+  height: 10px;
+  position: absolute;
+  left: -2.5px;
+  right: -2.5px;
+  background-size: 16px 10px;
+}
+
+.receipt::before {
+  top: -10px;
+  background-image: linear-gradient(135deg, var(--ink) 50%, transparent 50%),
+    linear-gradient(225deg, var(--ink) 50%, transparent 50%);
+}
+
+.receipt::after {
+  bottom: -10px;
+  background-image: linear-gradient(315deg, var(--ink) 50%, transparent 50%),
+    linear-gradient(45deg, var(--ink) 50%, transparent 50%);
+}
+
+.receipt-header {
+  text-align: center;
+  border-bottom: 2px dashed var(--ink);
+  padding-bottom: 10px;
+  margin-bottom: 12px;
+}
+
+.receipt-header h3 {
+  margin: 0;
+  font-size: 1.05rem;
+  letter-spacing: 0.08em;
+}
+
+.receipt-header p {
+  margin: 4px 0 0;
+  font-size: 0.74rem;
+  color: var(--ink-muted);
+}
+
+.receipt-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.receipt-item {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.84rem;
+  border-bottom: 1px dotted #C6B9A3;
+  padding-bottom: 6px;
+}
+
+.receipt-who {
+  font-weight: 700;
+}
+
+.receipt-time {
+  color: var(--ink-muted);
+  font-size: 0.76rem;
+}
+
+.receipt-gram {
+  font-weight: 900;
+  color: var(--ketchup);
+  white-space: nowrap;
+}
+
+.receipt-footer {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 2px dashed var(--ink);
+  text-align: center;
+  font-size: 0.75rem;
+  color: var(--ink-muted);
+}
+
+/* ---------- Top Snackers ---------- */
+.snacker-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.snacker-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--paper-alt);
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  padding: 8px 12px;
+  font-family: var(--font-mono);
+  font-size: 0.86rem;
+}
+
+/* ---------- Hall of Shame Prikbord ---------- */
+.filter-bar {
+  margin-top: 18px;
+  background: var(--paper);
+  border: 2.5px solid var(--ink);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 12px 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.filter-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.filter-pill {
+  text-decoration: none;
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--paper-alt);
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  padding: 5px 12px;
+}
+
+.filter-pill.active {
+  background: var(--ketchup);
+  color: var(--paper);
+}
+
+.shame-grid {
+  margin-top: 22px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+  gap: 22px;
+}
+
+.polaroid {
+  background: var(--paper);
+  border: 2.5px solid var(--ink);
+  border-radius: 4px;
+  box-shadow: var(--shadow-lg);
+  padding: 12px 12px 16px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.polaroid-tape {
+  position: absolute;
+  top: -11px;
+  left: 50%;
+  transform: translateX(-50%) rotate(-2deg);
+  width: 78px;
+  height: 20px;
+  background: rgba(242, 183, 5, 0.78);
+  border: 1.5px solid var(--ink);
+}
+
+.polaroid-img-wrap {
+  border: 2px solid var(--ink);
+  background: var(--paper-alt);
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  position: relative;
+}
+
+.polaroid-img-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.gram-sticker {
+  position: absolute;
+  bottom: 8px;
+  right: 8px;
+  background: var(--ketchup);
+  color: var(--paper);
+  border: 2px solid var(--ink);
+  padding: 3px 8px;
+  font-family: var(--font-mono);
+  font-weight: 900;
+  font-size: 0.84rem;
+  box-shadow: 2px 2px 0 var(--ink);
+}
+
+.polaroid-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+}
+
+.tag-form {
+  display: flex;
+  gap: 6px;
+}
+
+.tag-input {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  padding: 6px 8px;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: var(--cream);
+}
+
+/* ---------- Toast Melding ---------- */
+.toast {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  background: var(--ink);
+  color: var(--mustard);
+  border: 2.5px solid var(--mustard);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 12px 16px;
+  font-family: var(--font-mono);
+  font-size: 0.86rem;
+  font-weight: 700;
+  z-index: 999;
+  opacity: 0;
+  transform: translateY(12px);
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.toast.show {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 960px) {
+  .kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .main-grid {
+    grid-template-columns: 1fr;
+  }
+  .control-strip {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .kpi-grid {
+    grid-template-columns: 1fr;
+  }
+  .hour-chart {
+    gap: 2px;
+  }
+  .hour-lbl {
+    font-size: 0.55rem;
+  }
+}
