@@ -9,7 +9,7 @@ User=pi
 WorkingDirectory=/home/pi/snackbox
 Environment=SNACKBOX_MODE=pi
 Environment=SNACKBOX_PORT=5000
-ExecStart=/usr/bin/python3 /home/pi/snackbox/app.py
+ExecStart=/home/pi/snackbox/venv/bin/python /home/pi/snackbox/app.py
 Restart=always
 RestartSec=5
 
