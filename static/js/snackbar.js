@@ -5,6 +5,8 @@
 
   const POLL_INTERVAL_MS = Number(document.body.dataset.refreshMs) || 2000;
   let lastKnownTotalCount = null;
+  let lightboxOpen = false;
+  let reloadPending = false;
 
   const toastEl = document.getElementById("toast");
   let toastTimer = null;
@@ -152,7 +154,9 @@
       } else if (page === "hall_of_shame") {
         const currentTotal = data.stats?.totaal?.aantal ?? null;
         if (lastKnownTotalCount !== null && currentTotal !== null && currentTotal > lastKnownTotalCount) {
-          window.location.reload();
+          // niet verversen terwijl er een foto vergroot open staat
+          if (lightboxOpen) reloadPending = true;
+          else window.location.reload();
         }
         lastKnownTotalCount = currentTotal;
       }
@@ -224,6 +228,44 @@
       }
     });
   });
+
+  // Foto vergroten (Hall of Shame)
+  const lightbox = document.getElementById("lightbox");
+  const lightboxImg = document.getElementById("lightbox-img");
+  const lightboxCaption = document.getElementById("lightbox-caption");
+
+  function openLightbox(img) {
+    const card = img.closest(".polaroid");
+    const parts = [
+      card.querySelector(".polaroid-meta strong"),
+      card.querySelector(".gram-sticker"),
+      card.querySelector(".tag-badge"),
+    ].map((el) => (el ? el.textContent.trim() : "")).filter(Boolean);
+    lightboxImg.src = img.src;
+    lightboxImg.alt = img.alt;
+    lightboxCaption.textContent = parts.join(" • ");
+    lightbox.classList.add("open");
+    lightboxOpen = true;
+  }
+
+  function closeLightbox() {
+    lightbox.classList.remove("open");
+    lightboxOpen = false;
+    if (reloadPending) window.location.reload();
+  }
+
+  if (lightbox) {
+    document.getElementById("shame-grid").addEventListener("click", (e) => {
+      const img = e.target.closest(".polaroid-img-wrap img");
+      if (img) openLightbox(img);
+    });
+    lightbox.addEventListener("click", (e) => {
+      if (e.target !== lightboxImg) closeLightbox();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && lightboxOpen) closeLightbox();
+    });
+  }
 
   // Direct laden, daarna herhalen
   refreshLive();

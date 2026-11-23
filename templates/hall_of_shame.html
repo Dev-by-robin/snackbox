@@ -43,4 +43,12 @@
   </article>
   {% endfor %}
 </section>
+
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Vergrote foto">
+  <button type="button" class="lightbox-close" id="lightbox-close" aria-label="Sluiten">&times;</button>
+  <figure class="lightbox-fig">
+    <img id="lightbox-img" alt="">
+    <figcaption id="lightbox-caption"></figcaption>
+  </figure>
+</div>
 {% endblock %}

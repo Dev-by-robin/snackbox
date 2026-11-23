@@ -763,6 +763,59 @@ body {
   background: var(--cream);
 }
 
+/* ---------- Foto vergroten ---------- */
+.polaroid-img-wrap img {
+  cursor: zoom-in;
+}
+
+.lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(30, 27, 24, 0.88);
+}
+
+.lightbox.open {
+  display: flex;
+}
+
+.lightbox-fig {
+  margin: 0;
+  max-width: 100%;
+  text-align: center;
+}
+
+.lightbox-fig img {
+  max-width: 92vw;
+  max-height: 80vh;
+  object-fit: contain;
+  border: 4px solid var(--paper);
+  background: var(--paper);
+}
+
+.lightbox-fig figcaption {
+  margin-top: 12px;
+  color: var(--cream);
+  font-size: 1rem;
+}
+
+.lightbox-close {
+  position: absolute;
+  top: 12px;
+  right: 18px;
+  border: 0;
+  background: transparent;
+  color: var(--cream);
+  font-size: 2.4rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
 /* ---------- Melding ---------- */
 .toast {
   position: fixed;
