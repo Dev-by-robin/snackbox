@@ -48,7 +48,9 @@ POLL_INTERVAL = 0.1       # seconden tussen 2 metingen
 
 # Camera
 FOTO_MAP = Path.home() / "snackbox" / "fotos"
-FOTO_FORMAAT = (1920, 1080)
+FOTO_FORMAAT = (1640, 1232)  # volledig beeld voor Camera Module v2, zie opmerking hieronder
+# Een 1920x1080 foto gebruikt een uitgesneden sensormodus, daardoor is het beeld ingezoomd.
+# Ander cameramodel: v1 (1296, 972), v3 (2304, 1296), HQ (2028, 1520), of None voor volle resolutie.
 MAX_FOTO_TIJD = 2.0       # seconden (US3)
 
 # Buzzer
@@ -250,7 +252,7 @@ class Camera:
         # camera start maar 1 keer op en blijft aan, anders duurt een foto te lang
         t0 = time.perf_counter()
         self.cam = Picamera2()
-        self.cam.configure(self.cam.create_still_configuration(main={"size": FOTO_FORMAAT}))
+        self.cam.configure(self.cam.create_still_configuration(main={"size": FOTO_FORMAAT} if FOTO_FORMAAT else {}))
         self.cam.start()
         time.sleep(1)  # belichting laten inregelen
         self.opstarttijd = time.perf_counter() - t0
