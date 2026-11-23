@@ -1,9 +1,9 @@
-/* Snackbox Kantine — Live polling, simulator-acties en inline tagging */
+/* Snackbox: verversen, testknoppen en taggen */
 
 (function () {
   "use strict";
 
-  const POLL_INTERVAL_MS = 8000;
+  const POLL_INTERVAL_MS = Number(document.body.dataset.refreshMs) || 2000;
   let lastKnownTotalCount = null;
 
   const toastEl = document.getElementById("toast");
@@ -54,13 +54,13 @@
     if (todayCount) todayCount.textContent = `${stats.vandaag.aantal}x`;
     if (todayGrams) todayGrams.textContent = `${Number(stats.vandaag.totaal_gram).toFixed(1)} g`;
     if (peakHour) peakHour.textContent = stats.piekuur.label;
-    if (peakSub) peakSub.textContent = `${stats.piekuur.aantal}x betrapt in dit uur`;
+    if (peakSub) peakSub.textContent = `${stats.piekuur.aantal}x pakmomenten in dit uur`;
     if (totalGrams) totalGrams.textContent = `${Math.round(stats.totaal.totaal_gram)} g`;
     if (totalSub) {
       totalSub.textContent = `${stats.totaal.aantal}x • gem. ${Number(stats.totaal.gem_gram).toFixed(1)} g/keer`;
     }
 
-    // Dagmenu staafdiagram
+    // Gram per dag
     const dailyChart = document.getElementById("daily-chart");
     if (dailyChart && Array.isArray(stats.per_dag)) {
       const maxG = Math.max(10, ...stats.per_dag.map((d) => d.totaal_gram));
@@ -80,7 +80,7 @@
         .join("");
     }
 
-    // Piekuren 24u grafiek
+    // Pakmomenten per uur
     const hourChart = document.getElementById("hour-chart");
     if (hourChart && Array.isArray(stats.piekuren)) {
       const maxC = Math.max(1, ...stats.piekuren.map((h) => h.aantal));
@@ -99,7 +99,7 @@
         .join("");
     }
 
-    // Bonnenprinter
+    // Laatste pakmomenten
     const receiptList = document.getElementById("receipt-list");
     if (receiptList && Array.isArray(data.recent_events)) {
       if (data.recent_events.length === 0) {
@@ -120,11 +120,11 @@
       }
     }
 
-    // Top Snackers
+    // Top snackers
     const snackerList = document.getElementById("snacker-list");
     if (snackerList && Array.isArray(stats.top_snackers)) {
       if (stats.top_snackers.length === 0) {
-        snackerList.innerHTML = `<div class="snacker-row"><span>Nog niemand betrapt</span></div>`;
+        snackerList.innerHTML = `<div class="snacker-row"><span>Nog geen pakmomenten</span></div>`;
       } else {
         snackerList.innerHTML = stats.top_snackers
           .map(
@@ -179,7 +179,7 @@
     btnGrab.addEventListener("click", async () => {
       const res = await postJson("/api/simulate/grab");
       if (res.ok) {
-        showToast(`BEEP! Pakmoment: -${Number(res.gram).toFixed(1)}g opgeslagen`);
+        showToast(`Pakmoment opgeslagen: -${Number(res.gram).toFixed(1)} g`);
         if (document.body.dataset.page === "hall_of_shame") {
           window.location.reload();
         } else {
@@ -194,7 +194,7 @@
       const res = await postJson("/api/simulate/hand");
       if (res.ok) {
         updateScaleStrip(res.bak_status);
-        showToast("Hand in bak zonder pakken -> genegeerd (US1)");
+        showToast("Hand in bak zonder afname, genegeerd");
       }
     });
   }
@@ -204,7 +204,7 @@
       const res = await postJson("/api/simulate/refill", { gram: 150 });
       if (res.ok) {
         updateScaleStrip(res.bak_status);
-        showToast("Bak bijgevuld (+150g), geen melding (US1)");
+        showToast("Bak bijgevuld (+150 g), geen pakmoment");
       }
     });
   }
@@ -225,7 +225,7 @@
     });
   });
 
-  // Start directe sync & periodieke verversing
+  // Direct laden, daarna herhalen
   refreshLive();
   setInterval(refreshLive, POLL_INTERVAL_MS);
 })();

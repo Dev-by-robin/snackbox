@@ -1,8 +1,4 @@
-/* ==========================================================================
-   SNACKBOX — Retro Snackbar & Kantine Stijl
-   Warm crèmekleurig menu-bord, ketchup-rood, mosterdgeel & bonnenprinter.
-   100% offline-bestendig (geen externe fonts of CDN's nodig op de Raspberry Pi).
-   ========================================================================== */
+/* Snackbox stijl. Geen externe fonts of CDN's, zodat het offline werkt op de Pi. */
 
 :root {
   --cream: #FAF3E3;
@@ -36,7 +32,7 @@ body {
   color: var(--ink);
   font-family: var(--font-body);
   background-color: var(--cream);
-  /* Subtiel kantine-tegel / menu-raster */
+  /* Achtergrondraster */
   background-image:
     linear-gradient(to right, rgba(30, 27, 24, 0.045) 1px, transparent 1px),
     linear-gradient(to bottom, rgba(30, 27, 24, 0.045) 1px, transparent 1px);
@@ -50,7 +46,7 @@ body {
   padding: 20px 18px 48px;
 }
 
-/* ---------- Menu-bord Header ---------- */
+/* ---------- Header ---------- */
 .menu-header {
   background: var(--ketchup);
   color: var(--paper);
@@ -142,7 +138,7 @@ body {
   100% { box-shadow: 0 0 0 0 rgba(140, 233, 154, 0); }
 }
 
-/* ---------- Navigatie Tabs ---------- */
+/* ---------- Navigatie ---------- */
 .nav-bar {
   margin-top: 16px;
   display: flex;
@@ -196,7 +192,7 @@ body {
   border-radius: var(--radius);
 }
 
-/* ---------- Tactiele Knoppen ---------- */
+/* ---------- Knoppen ---------- */
 .btn {
   appearance: none;
   cursor: pointer;
@@ -250,7 +246,7 @@ body {
   font-size: 0.82rem;
 }
 
-/* ---------- Live Status & Simulator Balk ---------- */
+/* ---------- Status en testknoppen ---------- */
 .control-strip {
   margin-top: 18px;
   background: var(--paper);
@@ -326,7 +322,7 @@ body {
   gap: 8px;
 }
 
-/* ---------- KPI Tegels (Menu-kaarten) ---------- */
+/* ---------- KPI-tegels ---------- */
 .kpi-grid {
   margin-top: 18px;
   display: grid;
@@ -373,7 +369,7 @@ body {
   color: var(--ink-muted);
 }
 
-/* ---------- Hoofdgrid: Grafieken + Bonnenprinter ---------- */
+/* ---------- Hoofdgrid ---------- */
 .main-grid {
   margin-top: 18px;
   display: grid;
@@ -421,7 +417,7 @@ body {
   color: var(--ink-muted);
 }
 
-/* ---------- Retro Staafdiagrammen ---------- */
+/* ---------- Staafdiagrammen ---------- */
 .bar-chart {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -531,7 +527,7 @@ body {
   color: var(--ink-muted);
 }
 
-/* ---------- Bonnenprinter (Receipt Log) ---------- */
+/* ---------- Laatste pakmomenten ---------- */
 .receipt {
   background: #FFFEFA;
   border-left: 2.5px solid var(--ink);
@@ -627,7 +623,7 @@ body {
   color: var(--ink-muted);
 }
 
-/* ---------- Top Snackers ---------- */
+/* ---------- Top snackers ---------- */
 .snacker-list {
   display: flex;
   flex-direction: column;
@@ -646,7 +642,7 @@ body {
   font-size: 0.86rem;
 }
 
-/* ---------- Hall of Shame Prikbord ---------- */
+/* ---------- Hall of Shame ---------- */
 .filter-bar {
   margin-top: 18px;
   background: var(--paper);
@@ -767,7 +763,7 @@ body {
   background: var(--cream);
 }
 
-/* ---------- Toast Melding ---------- */
+/* ---------- Melding ---------- */
 .toast {
   position: fixed;
   bottom: 20px;

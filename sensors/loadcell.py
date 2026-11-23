@@ -88,6 +88,9 @@ class HX711:
     def gewicht(self, aantal: int = AANTAL_METINGEN) -> float:
         return (self.lees_gemiddeld(aantal) - self.offset) / self.factor
 
+    def sluit(self) -> None:
+        GPIO.cleanup([self.dt, self.sck])
+
 
 def sla_kalibratie_op(hx: HX711) -> None:
     config.CALIBRATION_PATH.parent.mkdir(parents=True, exist_ok=True)

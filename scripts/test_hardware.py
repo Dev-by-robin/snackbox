@@ -172,7 +172,6 @@ def main():
         test_buzzer()
         return
 
-    import RPi.GPIO as GPIO
     from sensors.loadcell import HX711, laad_kalibratie
 
     camera = buzzer = None
@@ -205,7 +204,7 @@ def main():
             buzzer.sluit()
         if camera is not None:
             camera.sluit()
-        GPIO.cleanup()
+        hx.sluit()
 
 
 if __name__ == "__main__":

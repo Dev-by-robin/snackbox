@@ -12,6 +12,11 @@ from sensors import create_sensor_backend
 
 app = Flask(__name__)
 
+
+@app.context_processor
+def inject_refresh():
+    return {"refresh_seconds": config.REFRESH_SECONDS}
+
 # Initialiseer database & optionele demo-data bij opstarten
 db.init_db()
 if config.SENSOR_MODE == "demo":

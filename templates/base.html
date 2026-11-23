@@ -3,24 +3,24 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Snackbox Kantine{% endblock %}</title>
+  <title>{% block title %}Snackbox{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/snackbar.css') }}">
 </head>
-<body data-page="{{ active_page }}">
+<body data-page="{{ active_page }}" data-refresh-ms="{{ (refresh_seconds * 1000)|int }}">
   <div class="container">
     <header class="menu-header">
       <div class="brand">
         <div class="brand-badge">SB</div>
         <div>
-          <h1 class="brand-title">Snackbox Kantine</h1>
-          <p class="brand-sub">Eerlijke weegschaal • Betrapt op beeld • Raspberry Pi</p>
+          <h1 class="brand-title">Snackbox</h1>
+          <p class="brand-sub">Project Smart World</p>
         </div>
       </div>
       <div class="header-right">
         <span class="status-pill">
           <span class="pulse-dot"></span>
           <span id="header-sensor-mode">
-            {% if sensor_mode == 'pi' %}PI SENSOREN LIVE{% else %}DEMO-MODUS{% endif %}
+            {% if sensor_mode == 'pi' %}Pi-sensoren actief{% else %}Demo-modus{% endif %}
           </span>
         </span>
       </div>
@@ -29,20 +29,20 @@
     <nav class="nav-bar" aria-label="Hoofdnavigatie">
       <div class="nav-tabs">
         <a href="{{ url_for('dashboard') }}" class="nav-tab {% if active_page == 'dashboard' %}active{% endif %}">
-          Menu &amp; Inzichten
+          Dashboard
         </a>
         <a href="{{ url_for('hall_of_shame') }}" class="nav-tab {% if active_page == 'hall_of_shame' %}active{% endif %}">
           Hall of Shame
         </a>
       </div>
       <div class="refresh-note">
-        Auto-verversing: elke 8 sec • Drempel: &ge; 5g na 1,5s
+        Ververst elke {{ '%g'|format(refresh_seconds) }} s • Pakmoment bij een afname van 5 g of meer
       </div>
     </nav>
 
-    <section class="control-strip" aria-label="Live weegschaal en testknoppen">
+    <section class="control-strip" aria-label="Gewicht en testknoppen">
       <div class="lcd-scale">
-        <div class="lcd-label">BAK GEWICHT (HX711)</div>
+        <div class="lcd-label">Gewicht bak</div>
         <div class="lcd-value" id="lcd-weight">{{ "%.1f"|format(bak_status.huidig_gewicht) }} g</div>
       </div>
 

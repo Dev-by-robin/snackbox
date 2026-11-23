@@ -28,7 +28,7 @@ from sensors.detector import PakmomentDetector
 
 logger = logging.getLogger(__name__)
 
-STATUS_INTERVAL = 10.0  # seconden tussen 2 updates van het gewicht in de database
+STATUS_INTERVAL = 1.0  # seconden tussen 2 updates van het gewicht in de database
 
 
 class PiHardwareBackend(SensorBackend):
@@ -74,9 +74,9 @@ class PiHardwareBackend(SensorBackend):
                     onderdeel.sluit()
                 except Exception:
                     pass
-        if self._gpio is not None:
+        if self._hx is not None:
             try:
-                self._gpio.cleanup()
+                self._hx.sluit()
             except Exception:
                 pass
 
@@ -200,7 +200,7 @@ class PiHardwareBackend(SensorBackend):
         event_id = db.log_pakmoment(gram=gram, foto_bestandsnaam=filename, timestamp=ts, persoon=persoon, is_demo=False)
         status = db.update_bak_status(
             huidig_gewicht=gewicht,
-            laatste_melding=f"Pakmoment! -{gram:.1f}g ({ts.strftime('%H:%M:%S')})",
+            laatste_melding=f"Pakmoment: -{gram:.1f} g ({ts.strftime('%H:%M:%S')})",
         )
         return {"ok": True, "type": "pakmoment", "event_id": event_id, "gram": gram,
                 "foto_bestandsnaam": filename, "bak_status": status}

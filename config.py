@@ -47,6 +47,9 @@ def _photo_size(waarde: str):
 PHOTO_SIZE = _photo_size(os.environ.get("SNACKBOX_PHOTO_SIZE", "1640x1232"))
 MAX_PHOTO_SECONDS = 2.0       # Een foto moet binnen 2 seconden klaar zijn (US3)
 
+# Dashboard ververst zichzelf zo vaak (seconden)
+REFRESH_SECONDS = float(os.environ.get("SNACKBOX_REFRESH_SECONDS", "2"))
+
 # Webserver instellingen (NFR 5: alleen lokaal netwerk)
 HOST = os.environ.get("SNACKBOX_HOST", "0.0.0.0")
 PORT = int(os.environ.get("SNACKBOX_PORT", "5000"))

@@ -50,7 +50,7 @@ class MockSensorBackend(SensorBackend):
         new_status = db.update_bak_status(
             huidig_gewicht=new_weight,
             sensor_status="demo-actief",
-            laatste_melding=f"BEEP! Pakmoment geregistreerd: -{taken:.1f}g ({ts.strftime('%H:%M:%S')})",
+            laatste_melding=f"Pakmoment geregistreerd: -{taken:.1f} g ({ts.strftime('%H:%M:%S')})",
         )
         return {
             "ok": True,
@@ -67,7 +67,7 @@ class MockSensorBackend(SensorBackend):
         new_status = db.update_bak_status(
             huidig_gewicht=status["huidig_gewicht"],
             sensor_status="demo-actief",
-            laatste_melding=f"Hand in bak gedetecteerd zonder afname (< 5g na 1,5s) — genegeerd ({ts})",
+            laatste_melding=f"Hand in bak zonder afname, genegeerd ({ts})",
         )
         return {
             "ok": True,
@@ -84,7 +84,7 @@ class MockSensorBackend(SensorBackend):
         new_status = db.update_bak_status(
             huidig_gewicht=new_weight,
             sensor_status="demo-actief",
-            laatste_melding=f"Bak bijgevuld (+{added:.0f}g) — nieuw basisgewicht ingesteld ({ts})",
+            laatste_melding=f"Bak bijgevuld (+{added:.0f} g) ({ts})",
         )
         return {
             "ok": True,

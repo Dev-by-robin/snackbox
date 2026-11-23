@@ -1,11 +1,11 @@
 {% extends "base.html" %}
-{% block title %}Hall of Shame — Snackbox Kantine{% endblock %}
+{% block title %}Hall of Shame — Snackbox{% endblock %}
 
 {% block content %}
 <section class="filter-bar" aria-label="Filter op persoon">
   <div>
-    <strong>HALL OF SHAME</strong>
-    <span class="panel-meta">({{ events|length }} betrappingen, nieuwste bovenaan)</span>
+    <strong>Hall of Shame</strong>
+    <span class="panel-meta">({{ events|length }} foto's, nieuwste bovenaan)</span>
   </div>
   <div class="filter-pills">
     <a href="{{ url_for('hall_of_shame', persoon='alle') }}"
@@ -32,14 +32,14 @@
     </div>
     <form class="tag-form" data-event-id="{{ ev.id }}">
       <input type="text" class="tag-input" name="persoon"
-             placeholder="Wie is dit? (tag naam)" value="{{ '' if ev.persoon == 'Onbekend' else ev.persoon }}"
+             placeholder="Naam" value="{{ '' if ev.persoon == 'Onbekend' else ev.persoon }}"
              maxlength="40" aria-label="Naam taggen">
       <button type="submit" class="btn btn-mustard btn-sm">Tag</button>
     </form>
   </article>
   {% else %}
   <article class="panel">
-    <p>Nog geen foto's in de Hall of Shame. Klik rechtsboven op <strong>Simuleer pakmoment</strong> om te testen!</p>
+    <p>Nog geen foto's. Gebruik <strong>Simuleer pakmoment</strong> om te testen.</p>
   </article>
   {% endfor %}
 </section>
