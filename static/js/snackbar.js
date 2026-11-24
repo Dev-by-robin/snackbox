@@ -174,45 +174,6 @@
     return res.json();
   }
 
-  // Simulator knoppen
-  const btnGrab = document.getElementById("btn-sim-grab");
-  const btnHand = document.getElementById("btn-sim-hand");
-  const btnRefill = document.getElementById("btn-sim-refill");
-
-  if (btnGrab) {
-    btnGrab.addEventListener("click", async () => {
-      const res = await postJson("/api/simulate/grab");
-      if (res.ok) {
-        showToast(`Pakmoment opgeslagen: -${Number(res.gram).toFixed(1)} g`);
-        if (document.body.dataset.page === "hall_of_shame") {
-          window.location.reload();
-        } else {
-          await refreshLive();
-        }
-      }
-    });
-  }
-
-  if (btnHand) {
-    btnHand.addEventListener("click", async () => {
-      const res = await postJson("/api/simulate/hand");
-      if (res.ok) {
-        updateScaleStrip(res.bak_status);
-        showToast("Hand in bak zonder afname, genegeerd");
-      }
-    });
-  }
-
-  if (btnRefill) {
-    btnRefill.addEventListener("click", async () => {
-      const res = await postJson("/api/simulate/refill", { gram: 150 });
-      if (res.ok) {
-        updateScaleStrip(res.bak_status);
-        showToast("Bak bijgevuld (+150 g), geen pakmoment");
-      }
-    });
-  }
-
   // Inline taggen op Hall of Shame
   document.querySelectorAll(".tag-form").forEach((form) => {
     form.addEventListener("submit", async (e) => {

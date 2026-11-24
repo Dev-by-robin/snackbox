@@ -1,17 +1,18 @@
 /* Snackbox stijl. Geen externe fonts of CDN's, zodat het offline werkt op de Pi. */
 
 :root {
-  --cream: #FAF3E3;
-  --paper: #FFFDF7;
-  --paper-alt: #F4E9D2;
-  --ink: #1E1B18;
-  --ink-muted: #5C5349;
+  --cream: #1E2023;
+  --paper: #2A2D32;
+  --paper-alt: #353940;
+  --ink: #0E0F11;
+  --text: #F2EFE9;
+  --ink-muted: #ABA59B;
   --ketchup: #D93829;
   --ketchup-dark: #B0271A;
   --mustard: #F2B705;
-  --mustard-soft: #FDE59B;
+  --mustard-soft: #3B3420;
   --pickle: #2E7D5B;
-  --lcd-bg: #1B241E;
+  --lcd-bg: #141B16;
   --lcd-fg: #8CE99A;
   --shadow: 4px 4px 0 var(--ink);
   --shadow-lg: 6px 6px 0 var(--ink);
@@ -29,13 +30,13 @@
 
 body {
   margin: 0;
-  color: var(--ink);
+  color: var(--text);
   font-family: var(--font-body);
   background-color: var(--cream);
   /* Achtergrondraster */
   background-image:
-    linear-gradient(to right, rgba(30, 27, 24, 0.045) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(30, 27, 24, 0.045) 1px, transparent 1px);
+    linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
   background-size: 28px 28px;
   min-height: 100vh;
 }
@@ -49,7 +50,7 @@ body {
 /* ---------- Header ---------- */
 .menu-header {
   background: var(--ketchup);
-  color: var(--paper);
+  color: #FFFDF7;
   border: 3px solid var(--ink);
   border-radius: var(--radius);
   box-shadow: var(--shadow-lg);
@@ -98,7 +99,7 @@ body {
   margin: 4px 0 0;
   font-family: var(--font-mono);
   font-size: 0.85rem;
-  color: var(--mustard-soft);
+  color: #FDE59B;
 }
 
 .header-right {
@@ -156,7 +157,7 @@ body {
 
 .nav-tab {
   text-decoration: none;
-  color: var(--ink);
+  color: var(--text);
   background: var(--paper);
   border: 2.5px solid var(--ink);
   border-radius: var(--radius);
@@ -171,13 +172,14 @@ body {
 }
 
 .nav-tab:hover {
-  background: var(--mustard-soft);
+  background: var(--paper-alt);
   transform: translate(-1px, -1px);
   box-shadow: 5px 5px 0 var(--ink);
 }
 
 .nav-tab.active {
   background: var(--mustard);
+  color: var(--ink);
   transform: translate(2px, 2px);
   box-shadow: 2px 2px 0 var(--ink);
 }
@@ -223,7 +225,7 @@ body {
 
 .btn-ketchup {
   background: var(--ketchup);
-  color: var(--paper);
+  color: #FFFDF7;
 }
 
 .btn-mustard {
@@ -233,12 +235,12 @@ body {
 
 .btn-pickle {
   background: var(--pickle);
-  color: var(--paper);
+  color: #FFFDF7;
 }
 
 .btn-paper {
   background: var(--paper);
-  color: var(--ink);
+  color: var(--text);
 }
 
 .btn-sm {
@@ -255,7 +257,7 @@ body {
   box-shadow: var(--shadow);
   padding: 14px 18px;
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: auto 1fr;
   align-items: center;
   gap: 18px;
 }
@@ -313,7 +315,7 @@ body {
 .sensor-msg {
   font-family: var(--font-mono);
   font-size: 0.82rem;
-  color: var(--ink);
+  color: var(--text);
 }
 
 .sim-actions {
@@ -529,7 +531,7 @@ body {
 
 /* ---------- Laatste pakmomenten ---------- */
 .receipt {
-  background: #FFFEFA;
+  background: var(--paper);
   border-left: 2.5px solid var(--ink);
   border-right: 2.5px solid var(--ink);
   box-shadow: var(--shadow);
@@ -595,7 +597,7 @@ body {
   justify-content: space-between;
   gap: 8px;
   font-size: 0.84rem;
-  border-bottom: 1px dotted #C6B9A3;
+  border-bottom: 1px dotted #4E535C;
   padding-bottom: 6px;
 }
 
@@ -668,7 +670,7 @@ body {
   font-family: var(--font-mono);
   font-size: 0.82rem;
   font-weight: 700;
-  color: var(--ink);
+  color: var(--text);
   background: var(--paper-alt);
   border: 2px solid var(--ink);
   border-radius: 999px;
@@ -677,7 +679,7 @@ body {
 
 .filter-pill.active {
   background: var(--ketchup);
-  color: var(--paper);
+  color: #FFFDF7;
 }
 
 .shame-grid {
@@ -730,7 +732,7 @@ body {
   bottom: 8px;
   right: 8px;
   background: var(--ketchup);
-  color: var(--paper);
+  color: #FFFDF7;
   border: 2px solid var(--ink);
   padding: 3px 8px;
   font-family: var(--font-mono);
@@ -761,6 +763,7 @@ body {
   border: 2px solid var(--ink);
   border-radius: 4px;
   background: var(--cream);
+  color: var(--text);
 }
 
 /* ---------- Foto vergroten ---------- */
