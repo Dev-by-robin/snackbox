@@ -4,50 +4,42 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Snackbox{% endblock %}</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/snackbar.css', v='dark2') }}">
+  <script>
+    (function () {
+      var t = localStorage.getItem("snackbox_theme") || "basis";
+      document.documentElement.setAttribute("data-theme", t);
+    })();
+  </script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/snackbar.css', v='v2') }}">
 </head>
 <body data-page="{{ active_page }}" data-refresh-ms="{{ (refresh_seconds * 1000)|int }}">
-  <div class="container">
-    <header class="menu-header">
-      <div class="brand">
-        <div>
-          <h1 class="brand-title">Snackbox</h1>
-          <p class="brand-sub">Project Smart World</p>
-        </div>
+  <div class="app-shell">
+    <header class="mix-head">
+      <div class="mix-brand">
+        <h1>Snackbox</h1>
+        <small>Project Smart World</small>
       </div>
-    </header>
-
-    <nav class="nav-bar" aria-label="Hoofdnavigatie">
-      <div class="nav-tabs">
-        <a href="{{ url_for('dashboard') }}" class="nav-tab {% if active_page == 'dashboard' %}active{% endif %}">
+      <nav class="mix-head-right" aria-label="Hoofdnavigatie">
+        <a href="{{ url_for('dashboard') }}" class="mix-tab {% if active_page == 'dashboard' %}active{% endif %}">
           Dashboard
         </a>
-        <a href="{{ url_for('hall_of_shame') }}" class="nav-tab {% if active_page == 'hall_of_shame' %}active{% endif %}">
+        <a href="{{ url_for('hall_of_shame') }}" class="mix-tab {% if active_page == 'hall_of_shame' %}active{% endif %}">
           Hall of Shame
         </a>
-      </div>
-    </nav>
+        <select id="theme-select" class="mix-select" aria-label="Kies thema">
+          <option value="basis">Basis</option>
+          <option value="twix">Twix</option>
+          <option value="mars">Mars</option>
+          <option value="bounty">Bounty</option>
+        </select>
+      </nav>
+    </header>
 
-    <section class="control-strip" aria-label="Gewicht bak">
-      <div class="lcd-scale">
-        <div class="lcd-label">Gewicht bak</div>
-        <div class="lcd-value" id="lcd-weight">{{ "%.1f"|format(bak_status.huidig_gewicht) }} g</div>
-      </div>
-
-      <div class="scale-meter-wrap">
-        <div class="scale-meter-bar" title="Vulpercentage van de snackbak">
-          <div class="scale-meter-fill" id="scale-meter-fill" style="width: {{ bak_status.vulpercentage }}%;"></div>
-        </div>
-      </div>
-    </section>
-
-    <main>
-      {% block content %}{% endblock %}
-    </main>
+    {% block content %}{% endblock %}
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="{{ url_for('static', filename='js/snackbar.js', v='dark2') }}"></script>
+  <script src="{{ url_for('static', filename='js/snackbar.js', v='v2') }}"></script>
 </body>
 </html>

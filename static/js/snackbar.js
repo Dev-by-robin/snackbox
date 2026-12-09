@@ -1,4 +1,4 @@
-/* Snackbox: verversen, testknoppen en taggen */
+/* Snackbox — Live polling, thema-wissel, taggen en lightbox */
 
 (function () {
   "use strict";
@@ -8,6 +8,19 @@
   let lightboxOpen = false;
   let reloadPending = false;
 
+  // Thema-dropdown (Basis / Twix / Mars / Bounty)
+  const themeSelect = document.getElementById("theme-select");
+  if (themeSelect) {
+    const savedTheme = localStorage.getItem("snackbox_theme") || "basis";
+    themeSelect.value = savedTheme;
+    document.documentElement.setAttribute("data-theme", savedTheme);
+    themeSelect.addEventListener("change", () => {
+      const chosen = themeSelect.value;
+      document.documentElement.setAttribute("data-theme", chosen);
+      localStorage.setItem("snackbox_theme", chosen);
+    });
+  }
+
   const toastEl = document.getElementById("toast");
   let toastTimer = null;
 
@@ -16,7 +29,7 @@
     toastEl.textContent = message;
     toastEl.classList.add("show");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toastEl.classList.remove("show"), 3200);
+    toastTimer = setTimeout(() => toastEl.classList.remove("show"), 3000);
   }
 
   function escapeHtml(str) {
@@ -25,20 +38,15 @@
     return div.innerHTML;
   }
 
-  function updateScaleStrip(bakStatus) {
+  function updateScale(bakStatus) {
     if (!bakStatus) return;
     const weightEl = document.getElementById("lcd-weight");
     const meterEl = document.getElementById("scale-meter-fill");
-    const msgEl = document.getElementById("sensor-msg");
-
     if (weightEl) {
       weightEl.textContent = `${Number(bakStatus.huidig_gewicht).toFixed(1)} g`;
     }
     if (meterEl) {
       meterEl.style.width = `${bakStatus.vulpercentage}%`;
-    }
-    if (msgEl && bakStatus.laatste_melding) {
-      msgEl.textContent = bakStatus.laatste_melding;
     }
   }
 
@@ -62,27 +70,24 @@
       totalSub.textContent = `${stats.totaal.aantal}x • gem. ${Number(stats.totaal.gem_gram).toFixed(1)} g/keer`;
     }
 
-    // Gram per dag
+    // 01 — Gram per dag
     const dailyChart = document.getElementById("daily-chart");
     if (dailyChart && Array.isArray(stats.per_dag)) {
       const maxG = Math.max(10, ...stats.per_dag.map((d) => d.totaal_gram));
       dailyChart.innerHTML = stats.per_dag
-        .map((d, idx) => {
+        .map((d) => {
           const pct = Math.round((d.totaal_gram / maxG) * 100);
-          const isLast = idx === stats.per_dag.length - 1;
           return `
-            <div class="bar-col" title="${escapeHtml(d.datum)}: ${d.aantal}x (${d.totaal_gram}g)">
-              <span class="bar-val">${Math.round(d.totaal_gram)}g</span>
-              <div class="bar-track">
-                <div class="bar-fill ${isLast ? "mustard" : ""}" style="height: ${pct}%;"></div>
-              </div>
-              <span class="bar-lbl">${escapeHtml(d.dag_kort)}<small>${d.aantal}x</small></span>
+            <div class="mix-bcol" title="${escapeHtml(d.datum)}: ${d.aantal}x (${d.totaal_gram}g)">
+              <span>${Math.round(d.totaal_gram)}g</span>
+              <div class="mix-btrack"><div class="mix-bfill" style="height: ${pct}%;"></div></div>
+              <span>${escapeHtml(d.dag_kort)} <small>(${d.aantal}x)</small></span>
             </div>`;
         })
         .join("");
     }
 
-    // Pakmomenten per uur
+    // 02 — Pakmomenten per uur
     const hourChart = document.getElementById("hour-chart");
     if (hourChart && Array.isArray(stats.piekuren)) {
       const maxC = Math.max(1, ...stats.piekuren.map((h) => h.aantal));
@@ -91,11 +96,11 @@
           const pct = Math.round((h.aantal / maxC) * 100);
           const isPeak = h.aantal === maxC && h.aantal > 0;
           return `
-            <div class="hour-col" title="${escapeHtml(h.label)}:00 — ${h.aantal}x (${h.totaal_gram}g)">
-              <div class="hour-track">
-                <div class="hour-fill ${isPeak ? "peak" : ""}" style="height: ${pct}%;"></div>
+            <div class="mix-hcol" title="${escapeHtml(h.label)}:00 — ${h.aantal}x (${h.totaal_gram}g)">
+              <div class="mix-htrack">
+                <div class="mix-hfill ${isPeak ? "peak" : ""}" style="height: ${pct}%;"></div>
               </div>
-              <span class="hour-lbl">${h.uur % 3 === 0 ? escapeHtml(h.label) : ""}</span>
+              <span class="mix-hlbl">${h.uur % 3 === 0 ? escapeHtml(h.label) : ""}</span>
             </div>`;
         })
         .join("");
@@ -105,18 +110,15 @@
     const receiptList = document.getElementById("receipt-list");
     if (receiptList && Array.isArray(data.recent_events)) {
       if (data.recent_events.length === 0) {
-        receiptList.innerHTML = `<li class="receipt-item"><span>Nog geen pakmomenten gemeten.</span></li>`;
+        receiptList.innerHTML = `<div class="mix-row"><span>Nog geen pakmomenten gemeten.</span></div>`;
       } else {
         receiptList.innerHTML = data.recent_events
           .map(
             (ev) => `
-            <li class="receipt-item">
-              <div>
-                <span class="receipt-who">${escapeHtml(ev.persoon)}</span>
-                <span class="receipt-time">${escapeHtml(ev.datum.slice(5))} ${escapeHtml(ev.tijd.slice(0, 5))}</span>
-              </div>
-              <span class="receipt-gram">-${Number(ev.gram).toFixed(1)} g</span>
-            </li>`
+            <div class="mix-row">
+              <span>${escapeHtml(ev.persoon)} • ${escapeHtml(ev.datum.slice(5))} ${escapeHtml(ev.tijd.slice(0, 5))}</span>
+              <strong>-${Number(ev.gram).toFixed(1)} g</strong>
+            </div>`
           )
           .join("");
       }
@@ -126,14 +128,14 @@
     const snackerList = document.getElementById("snacker-list");
     if (snackerList && Array.isArray(stats.top_snackers)) {
       if (stats.top_snackers.length === 0) {
-        snackerList.innerHTML = `<div class="snacker-row"><span>Nog geen pakmomenten</span></div>`;
+        snackerList.innerHTML = `<div class="mix-row"><span>Nog geen pakmomenten</span></div>`;
       } else {
         snackerList.innerHTML = stats.top_snackers
           .map(
             (s, i) => `
-            <div class="snacker-row">
+            <div class="mix-row">
               <span>#${i + 1} ${escapeHtml(s.persoon)}</span>
-              <span><strong>${Number(s.totaal_gram).toFixed(1)} g</strong> (${s.aantal}x)</span>
+              <strong>${Number(s.totaal_gram).toFixed(1)} g (${s.aantal}x)</strong>
             </div>`
           )
           .join("");
@@ -146,7 +148,7 @@
       const res = await fetch("/api/stats", { cache: "no-store" });
       if (!res.ok) return;
       const data = await res.json();
-      updateScaleStrip(data.bak_status);
+      updateScale(data.bak_status);
 
       const page = document.body.dataset.page;
       if (page === "dashboard") {
@@ -154,9 +156,11 @@
       } else if (page === "hall_of_shame") {
         const currentTotal = data.stats?.totaal?.aantal ?? null;
         if (lastKnownTotalCount !== null && currentTotal !== null && currentTotal > lastKnownTotalCount) {
-          // niet verversen terwijl er een foto vergroot open staat
-          if (lightboxOpen) reloadPending = true;
-          else window.location.reload();
+          if (lightboxOpen) {
+            reloadPending = true;
+          } else {
+            window.location.reload();
+          }
         }
         lastKnownTotalCount = currentTotal;
       }
@@ -201,7 +205,9 @@
       card.querySelector(".polaroid-meta strong"),
       card.querySelector(".gram-sticker"),
       card.querySelector(".tag-badge"),
-    ].map((el) => (el ? el.textContent.trim() : "")).filter(Boolean);
+    ]
+      .map((el) => (el ? el.textContent.trim() : ""))
+      .filter(Boolean);
     lightboxImg.src = img.src;
     lightboxImg.alt = img.alt;
     lightboxCaption.textContent = parts.join(" • ");
@@ -212,7 +218,9 @@
   function closeLightbox() {
     lightbox.classList.remove("open");
     lightboxOpen = false;
-    if (reloadPending) window.location.reload();
+    if (reloadPending) {
+      window.location.reload();
+    }
   }
 
   if (lightbox) {
@@ -228,7 +236,6 @@
     });
   }
 
-  // Direct laden, daarna herhalen
   refreshLive();
   setInterval(refreshLive, POLL_INTERVAL_MS);
 })();
