@@ -7,7 +7,6 @@ Wants=network-online.target
 Type=simple
 User=pi
 WorkingDirectory=/home/pi/snackbox
-Environment=SNACKBOX_MODE=pi
 Environment=SNACKBOX_PORT=5000
 ExecStart=/home/pi/snackbox/venv/bin/python /home/pi/snackbox/app.py
 Restart=always

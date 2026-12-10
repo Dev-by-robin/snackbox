@@ -1,4 +1,4 @@
-"""Centrale configuratie voor de Snackbox (Raspberry Pi & Demo-modus)."""
+"""Centrale configuratie voor de Snackbox (Raspberry Pi)."""
 
 import os
 from pathlib import Path
@@ -7,9 +7,6 @@ BASE_DIR = Path(__file__).resolve().parent
 DATA_DIR = Path(os.environ.get("SNACKBOX_DATA_DIR", BASE_DIR / "data"))
 DB_PATH = Path(os.environ.get("SNACKBOX_DB_PATH", DATA_DIR / "snackbox.db"))
 PHOTOS_DIR = Path(os.environ.get("SNACKBOX_PHOTOS_DIR", BASE_DIR / "static" / "photos"))
-
-# 'demo' voor testen/presenteren zonder hardware, 'pi' voor echte sensoren op de Raspberry Pi
-SENSOR_MODE = os.environ.get("SNACKBOX_MODE", "demo").lower()
 
 # Meetlogica (conform US1 & US8 in PvE / Sprintplanning)
 MIN_GRAB_GRAMS = 5.0          # Minimale afname in grammen om als pakmoment te tellen

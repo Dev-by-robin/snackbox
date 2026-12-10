@@ -172,14 +172,6 @@ def count_events() -> int:
         return int(row["c"]) if row else 0
 
 
-def clear_demo_data() -> int:
-    """Verwijder alle demo-pakmomenten (handig bij overschakelen naar echte Pi-data)."""
-    with get_connection() as conn:
-        cur = conn.execute("DELETE FROM pakmomenten WHERE is_demo = 1;")
-        conn.commit()
-        return cur.rowcount
-
-
 def get_dashboard_stats() -> dict[str, Any]:
     """Bereken dagtotalen, piekuren en top-snackers voor het dashboard (US5)."""
     today = datetime.now().date()

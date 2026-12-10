@@ -1,4 +1,4 @@
-"""Flask webserver voor het Snackbox Dashboard & Hall of Shame (Raspberry Pi & Demo)."""
+"""Flask webserver voor het Snackbox Dashboard & Hall of Shame (Raspberry Pi)."""
 
 from __future__ import annotations
 
@@ -7,7 +7,6 @@ from flask import Flask, jsonify, render_template, request
 
 import config
 import db
-import demo_data
 from sensors import create_sensor_backend
 
 app = Flask(__name__)
@@ -17,10 +16,8 @@ app = Flask(__name__)
 def inject_refresh():
     return {"refresh_seconds": config.REFRESH_SECONDS}
 
-# Initialiseer database & optionele demo-data bij opstarten
+# Initialiseer database bij opstarten
 db.init_db()
-if config.SENSOR_MODE == "demo":
-    demo_data.seed_if_empty()
 
 sensor_backend = create_sensor_backend()
 sensor_backend.start()
@@ -39,7 +36,6 @@ def dashboard():
         stats=stats,
         bak_status=status,
         recent_events=recent,
-        sensor_mode=config.SENSOR_MODE,
     )
 
 
@@ -59,7 +55,6 @@ def hall_of_shame():
         selected_persoon=persoon_filter,
         stats=stats,
         bak_status=status,
-        sensor_mode=config.SENSOR_MODE,
     )
 
 
@@ -71,7 +66,6 @@ def api_stats():
             "stats": db.get_dashboard_stats(),
             "bak_status": db.get_bak_status(),
             "recent_events": db.get_pakmomenten(limit=8),
-            "sensor_mode": config.SENSOR_MODE,
         }
     )
 
@@ -84,30 +78,6 @@ def api_events():
     return jsonify({"events": db.get_pakmomenten(limit=limit, persoon=persoon)})
 
 
-@app.route("/api/simulate/grab", methods=["POST"])
-def api_simulate_grab():
-    """Simuleer een geldig pakmoment (gewichtsafname >= 5g + foto + buzzer)."""
-    payload = request.get_json(silent=True) or {}
-    gram = payload.get("gram")
-    persoon = payload.get("persoon", "")
-    result = sensor_backend.simulate_grab(gram=gram, persoon=persoon)
-    return jsonify(result)
-
-
-@app.route("/api/simulate/hand", methods=["POST"])
-def api_simulate_hand():
-    """Simuleer een hand in de bak zonder iets te pakken (US1)."""
-    return jsonify(sensor_backend.simulate_hand_without_grab())
-
-
-@app.route("/api/simulate/refill", methods=["POST"])
-def api_simulate_refill():
-    """Simuleer het bijvullen van de snackbak (US1)."""
-    payload = request.get_json(silent=True) or {}
-    gram = float(payload.get("gram", 150.0))
-    return jsonify(sensor_backend.simulate_refill(gram=gram))
-
-
 @app.route("/api/events/<int:event_id>/tag", methods=["POST"])
 def api_tag_event(event_id: int):
     """Tag handmatig wie er op de foto staat (US7 fallback)."""
@@ -117,12 +87,5 @@ def api_tag_event(event_id: int):
     return jsonify({"ok": updated, "event_id": event_id, "persoon": persoon.strip() or "Onbekend"})
 
 
-@app.route("/api/demo/clear", methods=["POST"])
-def api_clear_demo():
-    """Verwijder alle demo-records uit SQLite."""
-    deleted = db.clear_demo_data()
-    return jsonify({"ok": True, "deleted": deleted})
-
-
 if __name__ == "__main__":
-    app.run(host=config.HOST, port=config.PORT, debug=(config.SENSOR_MODE == "demo"), use_reloader=False)
+    app.run(host=config.HOST, port=config.PORT, debug=False, use_reloader=False)

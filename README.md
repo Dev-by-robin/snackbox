@@ -2,18 +2,7 @@
 
 Lokaal Flask + SQLite dashboard voor de **Snackbox** (Project Smart World — Ivar Dekker & Robin Korbee), ontworpen voor de Raspberry Pi in een **Retro Snackbar / Kantine** stijl.
 
-## Snel starten (Demo-modus op laptop of Pi zonder sensoren)
-
-```bash
-pip install -r requirements.txt
-python app.py
-```
-
-Open daarna [http://localhost:5000](http://localhost:5000) (of `http://<ip-van-de-pi>:5000` in het lokale netwerk).
-
-In demo-modus wordt de SQLite-database (`data/snackbox.db`) automatisch gevuld met realistische voorbeelden. Bovenaan staan knoppen om direct **Pakmoment**, **Hand zonder pakken** (US1) en **Bak bijvullen** (US1) te testen.
-
-## Raspberry Pi (`SNACKBOX_MODE=pi`)
+## Raspberry Pi
 
 De hardware-logica zit in `sensors/`: `loadcell.py` (HX711), `camera.py` (Picamera2), `buzzer.py` (passieve buzzer via gpiozero), `detector.py` (pakmoment-detectie) en `pi_hardware.py` (zet alles aan elkaar en schrijft naar de database).
 
@@ -59,9 +48,10 @@ Zonder `data/kalibratie.json` start de loadcell niet en staat de status op `niet
 ### Starten
 
 ```bash
-export SNACKBOX_MODE=pi
 python3 app.py
 ```
+
+Open daarna `http://<ip-van-de-pi>:5000` in het lokale netwerk.
 
 Instellingen staan in `config.py` en kunnen met environment variables aangepast worden, bijvoorbeeld `HX711_DOUT_PIN`, `HX711_PD_SCK_PIN`, `BUZZER_PIN` en `SNACKBOX_PHOTO_SIZE` (standaard `1640x1232`, het volledige beeld van Camera Module v2).
 

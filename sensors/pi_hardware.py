@@ -5,7 +5,6 @@ in een queue, een aparte thread pakt dat op en doet buzzer, foto en database. Zo
 meten doorlopen tijdens het fotograferen.
 
 Starten:
-    export SNACKBOX_MODE=pi
     python3 app.py
 
 Kalibreren (1 keer, daarna staat het in data/kalibratie.json):
@@ -32,8 +31,6 @@ STATUS_INTERVAL = 1.0  # seconden tussen 2 updates van het gewicht in de databas
 
 
 class PiHardwareBackend(SensorBackend):
-    mode_name = "pi"
-
     def __init__(self) -> None:
         self._stop_event = threading.Event()
         self._events: queue.Queue = queue.Queue()
@@ -47,7 +44,6 @@ class PiHardwareBackend(SensorBackend):
     def start(self) -> None:
         fouten = self._init_hardware()
 
-        # de worker draait ook zonder loadcell, zodat de simulatie-knoppen werken
         self._worker_thread = threading.Thread(target=self._worker, daemon=True, name="snackbox-events")
         self._worker_thread.start()
 
@@ -204,15 +200,3 @@ class PiHardwareBackend(SensorBackend):
         )
         return {"ok": True, "type": "pakmoment", "event_id": event_id, "gram": gram,
                 "foto_bestandsnaam": filename, "bak_status": status}
-
-    # --- simulatie-knoppen in de UI ---
-
-    def simulate_grab(self, gram: float | None = None, persoon: str = "Onbekend") -> dict[str, Any]:
-        taken = round(float(gram or 20.0), 1)
-        return self._pakmoment(taken, None, datetime.now(), persoon=persoon or "Onbekend")
-
-    def simulate_hand_without_grab(self) -> dict[str, Any]:
-        return {"ok": True, "type": "hand_zonder_pakken", "bak_status": db.get_bak_status()}
-
-    def simulate_refill(self, gram: float = 150.0) -> dict[str, Any]:
-        return {"ok": True, "type": "bijvullen", "bak_status": db.get_bak_status()}
