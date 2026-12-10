@@ -1,178 +1,218 @@
-"""Raspberry Pi hardware-backend voor HX711 loadcell, Picamera2 en passive buzzer.
+"""Raspberry Pi backend: HX711 loadcell, Picamera2 en passieve buzzer.
 
-Pas de GPIO-pinnen en kalibratiefactor aan in config.py of via environment variables.
+De loadcell wordt gepolld (om de POLL_INTERVAL seconden). Bij een pakmoment gaat er een event
+in een queue, een aparte thread pakt dat op en doet buzzer, foto en database. Zo blijft het
+meten doorlopen tijdens het fotograferen.
+
+Starten:
+    export SNACKBOX_MODE=pi
+    python3 app.py
+
+Kalibreren (1 keer, daarna staat het in data/kalibratie.json):
+    python3 scripts/test_hardware.py --kalibreer
 """
 
 from __future__ import annotations
 
 import logging
+import queue
 import threading
 import time
 from datetime import datetime
+from typing import Any
 
 import config
 import db
 from sensors.base import SensorBackend
+from sensors.detector import PakmomentDetector
 
 logger = logging.getLogger(__name__)
 
+STATUS_INTERVAL = 1.0  # seconden tussen 2 updates van het gewicht in de database
+
 
 class PiHardwareBackend(SensorBackend):
-    """Leest continu de HX711 uit en stuurt buzzer + camera aan bij een pakmoment."""
+    mode_name = "pi"
 
     def __init__(self) -> None:
         self._stop_event = threading.Event()
-        self._thread: threading.Thread | None = None
-        self._baseline_weight: float | None = None
-        self._hx711 = None
+        self._events: queue.Queue = queue.Queue()
+        self._meet_thread: threading.Thread | None = None
+        self._worker_thread: threading.Thread | None = None
+        self._hx = None
         self._camera = None
+        self._buzzer = None
         self._gpio = None
 
     def start(self) -> None:
-        try:
-            self._init_hardware()
-        except ImportError as exc:
-            logger.warning("Raspberry Pi sensor-libraries niet aanwezig (%s); dashboard draait zonder actieve sensoren.", exc)
-            db.update_bak_status(
-                sensor_status="wacht-op-pi",
-                laatste_melding="",
-            )
-            return
-        except Exception as exc:
-            logger.exception("Hardware-initialisatie mislukt: %s", exc)
-            db.update_bak_status(
-                sensor_status="hardware-fout",
-                laatste_melding=f"Pi-hardware fout: {exc}",
-            )
+        fouten = self._init_hardware()
+
+        # de worker draait ook zonder loadcell, zodat de simulatie-knoppen werken
+        self._worker_thread = threading.Thread(target=self._worker, daemon=True, name="snackbox-events")
+        self._worker_thread.start()
+
+        if self._hx is None:
             return
 
-        db.update_bak_status(
-            sensor_status="pi-actief",
-            laatste_melding="Raspberry Pi sensoren actief — wachtend op pakmoment",
-        )
-        self._thread = threading.Thread(target=self._poll_loop, daemon=True, name="snackbox-hx711")
-        self._thread.start()
+        if fouten:
+            db.update_bak_status(sensor_status="hardware-fout", laatste_melding="; ".join(fouten))
+        else:
+            db.update_bak_status(sensor_status="pi-actief", laatste_melding="Raspberry Pi sensoren actief")
+
+        self._meet_thread = threading.Thread(target=self._meet_loop, daemon=True, name="snackbox-loadcell")
+        self._meet_thread.start()
 
     def stop(self) -> None:
         self._stop_event.set()
-        if self._thread and self._thread.is_alive():
-            self._thread.join(timeout=2.0)
-        if self._camera is not None:
+        self._events.put(None)
+        for t in (self._meet_thread, self._worker_thread):
+            if t is not None and t.is_alive():
+                t.join(timeout=3.0)
+        for onderdeel in (self._buzzer, self._camera):
+            if onderdeel is not None:
+                try:
+                    onderdeel.sluit()
+                except Exception:
+                    pass
+        if self._hx is not None:
             try:
-                self._camera.stop()
+                self._hx.sluit()
             except Exception:
                 pass
-        if self._gpio is not None:
-            try:
-                self._gpio.cleanup()
-            except Exception:
-                pass
 
-    def _init_hardware(self) -> None:
-        """Initialiseer GPIO (buzzer), HX711 (loadcell) en Picamera2."""
-        import RPi.GPIO as GPIO  # type: ignore
-        from hx711 import HX711  # type: ignore
-        from picamera2 import Picamera2  # type: ignore
+    def _init_hardware(self) -> list[str]:
+        """Start camera, buzzer en loadcell los van elkaar. Geeft een lijst met fouten terug."""
+        fouten: list[str] = []
 
-        GPIO.setmode(GPIO.BCM)
-        GPIO.setup(config.BUZZER_PIN, GPIO.OUT)
-        self._gpio = GPIO
+        try:
+            from sensors.camera import Camera
+            self._camera = Camera(config.PHOTOS_DIR, config.PHOTO_SIZE)
+            logger.info("Camera klaar in %.2f s", self._camera.opstarttijd)
+        except Exception as exc:
+            logger.exception("Camera starten mislukt")
+            fouten.append(f"Camera: {exc}")
 
-        hx = HX711(dout_pin=config.HX711_DOUT_PIN, pd_sck_pin=config.HX711_PD_SCK_PIN)
-        hx.zero()
-        hx.set_scale_ratio(config.HX711_CALIBRATION_FACTOR)
-        self._hx711 = hx
+        try:
+            from sensors.buzzer import Buzzer
+            self._buzzer = Buzzer()
+        except Exception as exc:
+            logger.exception("Buzzer starten mislukt")
+            fouten.append(f"Buzzer: {exc}")
 
-        cam = Picamera2()
-        cam_config = cam.create_still_configuration(main={"size": (1280, 720)})
-        cam.configure(cam_config)
-        cam.start()
-        self._camera = cam
+        try:
+            import RPi.GPIO as GPIO  # type: ignore
+            from sensors.loadcell import HX711, laad_kalibratie
 
-        self._baseline_weight = self._read_weight_grams()
-        db.update_bak_status(huidig_gewicht=self._baseline_weight)
+            self._gpio = GPIO
+            hx = HX711()
+            if not laad_kalibratie(hx):
+                db.update_bak_status(
+                    sensor_status="niet-gekalibreerd",
+                    laatste_melding="Loadcell nog niet gekalibreerd: draai scripts/test_hardware.py --kalibreer",
+                )
+                logger.error("Geen kalibratie gevonden in %s", config.CALIBRATION_PATH)
+                return fouten
+            if hx.lees_ruw(timeout=2.0) is None:
+                raise RuntimeError("geen reactie van de HX711, check de bedrading")
+            self._hx = hx
+        except Exception as exc:
+            logger.exception("Loadcell starten mislukt")
+            fouten.append(f"Loadcell: {exc}")
+            db.update_bak_status(sensor_status="hardware-fout", laatste_melding="; ".join(fouten))
 
-    def _read_weight_grams(self) -> float:
-        """Lees gemiddelde van een paar metingen uit om ruis te dempen."""
-        if self._hx711 is None:
-            return 0.0
-        val = self._hx711.get_weight_mean(readings=5)
-        return round(max(0.0, float(val)), 1)
+        return fouten
 
-    def _play_buzzer_async(self) -> None:
-        """Speel alarmtoon af op passive buzzer zonder de foto of meting te blokkeren (US4)."""
-        def _buzz() -> None:
-            if self._gpio is None:
-                return
-            pwm = self._gpio.PWM(config.BUZZER_PIN, 880)
-            try:
-                pwm.start(50)
-                time.sleep(0.18)
-                pwm.ChangeFrequency(660)
-                time.sleep(0.18)
-                pwm.ChangeFrequency(990)
-                time.sleep(0.28)
-            finally:
-                pwm.stop()
+    def _lees_gewicht(self) -> float:
+        return round(max(0.0, self._hx.gewicht(config.MEASURE_READINGS)), 1)
 
-        threading.Thread(target=_buzz, daemon=True).start()
+    # --- polling: het gewicht steeds opvragen ---
 
-    def _capture_photo(self, ts: datetime) -> str:
-        """Maak foto via Picamera2 en sla op met datum + tijd in bestandsnaam (US3)."""
-        config.PHOTOS_DIR.mkdir(parents=True, exist_ok=True)
-        filename = f"pak_{ts.strftime('%Y%m%d_%H%M%S')}.jpg"
-        target = config.PHOTOS_DIR / filename
-        if self._camera is not None:
-            self._camera.capture_file(str(target))
-        return filename
+    def _meet_loop(self) -> None:
+        start = self._lees_gewicht()
+        detector = PakmomentDetector(start)
+        db.update_bak_status(huidig_gewicht=start)
+        laatste_update = time.monotonic()
 
-    def _poll_loop(self) -> None:
-        """US1 state-machine: detecteert afname >= 5g na 1,5s stabilisatie; negeert hand of bijvullen."""
         while not self._stop_event.is_set():
             try:
-                current = self._read_weight_grams()
-                if self._baseline_weight is None:
-                    self._baseline_weight = current
+                gewicht = self._lees_gewicht()
+                uitkomst = detector.verwerk(gewicht)
 
-                diff = self._baseline_weight - current
+                if uitkomst is not None:
+                    soort, gram = uitkomst
+                    self._events.put({"soort": soort, "gram": gram, "gewicht": gewicht, "ts": datetime.now()})
+                    laatste_update = time.monotonic()
+                elif time.monotonic() - laatste_update >= STATUS_INTERVAL:
+                    db.update_bak_status(huidig_gewicht=gewicht)
+                    laatste_update = time.monotonic()
+            except Exception:
+                logger.exception("Fout in meetlus")
+                self._stop_event.wait(1.0)
+            self._stop_event.wait(config.POLL_INTERVAL)
 
-                # Bijvullen: gewicht gaat merkbaar omhoog -> nieuw basisgewicht zonder melding
-                if diff <= -config.MIN_GRAB_GRAMS:
-                    self._baseline_weight = current
-                    db.update_bak_status(
-                        huidig_gewicht=current,
-                        laatste_melding=f"Bak bijgevuld: nieuw gewicht {current:.1f}g",
-                    )
+    # --- event-driven: de worker slaapt tot er een event in de queue komt ---
 
-                # Mogelijk pakmoment -> wacht 1,5s stabilisatie (US1)
-                elif diff >= config.MIN_GRAB_GRAMS:
-                    time.sleep(config.STABILIZATION_SECONDS)
-                    settled = self._read_weight_grams()
-                    final_diff = round(self._baseline_weight - settled, 1)
+    def _worker(self) -> None:
+        while True:
+            event = self._events.get()
+            if event is None:
+                break
+            try:
+                self._verwerk_event(event)
+            except Exception:
+                logger.exception("Fout bij verwerken van event %s", event.get("soort"))
 
-                    if final_diff >= config.MIN_GRAB_GRAMS:
-                        ts = datetime.now()
-                        self._play_buzzer_async()
-                        filename = self._capture_photo(ts)
-                        db.log_pakmoment(
-                            gram=final_diff,
-                            foto_bestandsnaam=filename,
-                            timestamp=ts,
-                            is_demo=False,
-                        )
-                        self._baseline_weight = settled
-                        db.update_bak_status(
-                            huidig_gewicht=settled,
-                            laatste_melding=f"Pakmoment! -{final_diff:.1f}g ({ts.strftime('%H:%M:%S')})",
-                        )
-                    else:
-                        # Hand was in de bak zonder iets te pakken
-                        db.update_bak_status(
-                            huidig_gewicht=settled,
-                            laatste_melding="Hand in bak zonder afname — genegeerd",
-                        )
+    def _verwerk_event(self, event: dict[str, Any]) -> None:
+        soort, gram, gewicht, ts = event["soort"], event["gram"], event["gewicht"], event["ts"]
 
-                time.sleep(0.25)
-            except Exception as exc:
-                logger.exception("Fout in sensorlus: %s", exc)
-                time.sleep(1.0)
+        if soort == "pakmoment":
+            self._pakmoment(gram, gewicht, ts)
+        elif soort == "bijgevuld":
+            db.update_bak_status(
+                huidig_gewicht=gewicht,
+                laatste_melding=f"Bak bijgevuld: +{gram:.1f}g, nieuw gewicht {gewicht:.1f}g",
+            )
+        elif soort == "hand":
+            db.update_bak_status(
+                huidig_gewicht=gewicht,
+                laatste_melding=f"Hand in bak zonder afname, genegeerd ({ts.strftime('%H:%M:%S')})",
+            )
+
+    def _pakmoment(self, gram: float, gewicht: float | None, ts: datetime, persoon: str = "Onbekend") -> dict[str, Any]:
+        """Buzzer starten, foto maken en opslaan in de database."""
+        if self._buzzer is not None:
+            self._buzzer.speel_async()
+
+        if self._camera is None:
+            db.update_bak_status(laatste_melding=f"Pakmoment -{gram:.1f}g, maar de camera werkt niet")
+            return {"ok": False, "error": "camera niet beschikbaar"}
+
+        try:
+            filename, duur = self._camera.maak_foto(ts)
+        except Exception as exc:
+            logger.exception("Foto maken mislukt")
+            db.update_bak_status(laatste_melding=f"Pakmoment -{gram:.1f}g, foto mislukt: {exc}")
+            return {"ok": False, "error": str(exc)}
+
+        if duur >= config.MAX_PHOTO_SECONDS:
+            logger.warning("Foto duurde %.2f s (max %.1f s)", duur, config.MAX_PHOTO_SECONDS)
+
+        event_id = db.log_pakmoment(gram=gram, foto_bestandsnaam=filename, timestamp=ts, persoon=persoon, is_demo=False)
+        status = db.update_bak_status(
+            huidig_gewicht=gewicht,
+            laatste_melding=f"Pakmoment: -{gram:.1f} g ({ts.strftime('%H:%M:%S')})",
+        )
+        return {"ok": True, "type": "pakmoment", "event_id": event_id, "gram": gram,
+                "foto_bestandsnaam": filename, "bak_status": status}
+
+    # --- simulatie-knoppen in de UI ---
+
+    def simulate_grab(self, gram: float | None = None, persoon: str = "Onbekend") -> dict[str, Any]:
+        taken = round(float(gram or 20.0), 1)
+        return self._pakmoment(taken, None, datetime.now(), persoon=persoon or "Onbekend")
+
+    def simulate_hand_without_grab(self) -> dict[str, Any]:
+        return {"ok": True, "type": "hand_zonder_pakken", "bak_status": db.get_bak_status()}
+
+    def simulate_refill(self, gram: float = 150.0) -> dict[str, Any]:
+        return {"ok": True, "type": "bijvullen", "bak_status": db.get_bak_status()}
