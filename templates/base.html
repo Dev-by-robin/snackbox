@@ -10,14 +10,14 @@
       document.documentElement.setAttribute("data-theme", t);
     })();
   </script>
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/snackbar.css', v='v2') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/snackbar.css', v='v3') }}">
 </head>
 <body data-page="{{ active_page }}" data-refresh-ms="{{ (refresh_seconds * 1000)|int }}">
   <div class="app-shell">
     <header class="mix-head">
       <div class="mix-brand">
         <h1>Snackbox</h1>
-        <small>Project Smart World</small>
+        <small>{{ box_name }}</small>
       </div>
       <nav class="mix-head-right" aria-label="Hoofdnavigatie">
         <a href="{{ url_for('dashboard') }}" class="mix-tab {% if active_page == 'dashboard' %}active{% endif %}">
@@ -25,6 +25,9 @@
         </a>
         <a href="{{ url_for('hall_of_shame') }}" class="mix-tab {% if active_page == 'hall_of_shame' %}active{% endif %}">
           Hall of Shame
+        </a>
+        <a href="{{ url_for('instellingen') }}" class="mix-tab {% if active_page == 'instellingen' %}active{% endif %}">
+          Instellingen
         </a>
         <select id="theme-select" class="mix-select" aria-label="Kies thema">
           <option value="basis">Basis</option>
@@ -40,6 +43,6 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="{{ url_for('static', filename='js/snackbar.js', v='v2') }}"></script>
+  <script src="{{ url_for('static', filename='js/snackbar.js', v='v3') }}"></script>
 </body>
 </html>

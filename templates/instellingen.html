@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Instellingen — Snackbox{% endblock %}
+
+{% block content %}
+<main class="set-main">
+  <form id="settings-form" class="set-grid" autocomplete="off">
+    {% for groep, items in groepen.items() %}
+    <section class="set-card">
+      <h2 class="mix-side-title">{{ groep }}</h2>
+      {% for s in items %}
+      <div class="set-field">
+        <label for="set-{{ s.key }}">{{ s.label }}</label>
+        {% if s.type == 'bool' %}
+        <label class="set-switch">
+          <input type="checkbox" id="set-{{ s.key }}" name="{{ s.key }}" data-type="bool" {% if s.value %}checked{% endif %}>
+          <span>{{ 'Aan' if s.value else 'Uit' }}</span>
+        </label>
+        {% elif s.type == 'text' %}
+        <input type="text" id="set-{{ s.key }}" name="{{ s.key }}" data-type="text" maxlength="{{ s.max_len }}" value="{{ s.value }}">
+        {% else %}
+        <div class="set-num">
+          <input type="number" id="set-{{ s.key }}" name="{{ s.key }}" data-type="number"
+                 min="{{ s.min }}" max="{{ s.max }}" step="{{ s.step }}" value="{{ s.value }}">
+          <span class="set-unit">{{ s.unit }}</span>
+        </div>
+        {% endif %}
+        <small class="set-help">{{ s.help }}</small>
+      </div>
+      {% endfor %}
+      {% if groep == 'Geluid' %}
+      <button type="button" class="set-btn secondary" id="btn-test-buzzer">Test buzzer</button>
+      {% endif %}
+    </section>
+    {% endfor %}
+
+    <section class="set-card">
+      <h2 class="mix-side-title">Systeem (alleen lezen)</h2>
+      <div class="mix-list">
+        <div class="mix-row"><span>Sensorstatus</span><strong>{{ bak_status.sensor_status }}</strong></div>
+        <div class="mix-row"><span>Loadcell gekalibreerd</span><strong>{{ 'ja' if kalibratie_aanwezig else 'nee' }}</strong></div>
+        <div class="mix-row"><span>Pakmomenten opgeslagen</span><strong>{{ aantal_events }}</strong></div>
+        <div class="mix-row"><span>Fotoformaat</span><strong>{{ foto_formaat }}</strong></div>
+        <div class="mix-row"><span>Database</span><strong class="set-path">{{ db_pad }}</strong></div>
+      </div>
+      <small class="set-help">Pins, fotoformaat en kalibratie pas je aan via config.py of <code>scripts/test_hardware.py --kalibreer</code>. Daarna <code>sudo systemctl restart snackbox</code>.</small>
+    </section>
+
+    <section class="set-card">
+      <h2 class="mix-side-title">Gegevens</h2>
+      <a class="set-btn secondary" href="{{ url_for('export_csv') }}">Download pakmomenten (CSV)</a>
+      <div class="set-field danger">
+        <label for="wis-bevestig">Alle pakmomenten en foto's wissen</label>
+        <input type="text" id="wis-bevestig" placeholder="typ WISSEN" autocomplete="off">
+        <button type="button" class="set-btn danger" id="btn-wis" disabled>Alles wissen</button>
+        <small class="set-help">Handig na het testen, voor de echte demo. Dit kan niet ongedaan gemaakt worden.</small>
+      </div>
+    </section>
+  </form>
+
+  <div class="set-bar">
+    <button type="button" class="set-btn secondary" id="btn-reset">Standaardwaarden</button>
+    <button type="submit" form="settings-form" class="set-btn" id="btn-save">Opslaan</button>
+  </div>
+</main>
+{% endblock %}

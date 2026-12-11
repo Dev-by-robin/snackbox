@@ -118,6 +118,13 @@ class PiHardwareBackend(SensorBackend):
 
         return fouten
 
+    def test_buzzer(self) -> bool:
+        """Laat de buzzer horen (knop op de instellingenpagina). False als er geen buzzer is."""
+        if self._buzzer is None:
+            return False
+        self._buzzer.speel_async(min(config.BUZZER_SECONDS, 2.0))
+        return True
+
     def _lees_gewicht(self) -> float:
         return round(max(0.0, self._hx.gewicht(config.MEASURE_READINGS)), 1)
 
@@ -176,7 +183,7 @@ class PiHardwareBackend(SensorBackend):
 
     def _pakmoment(self, gram: float, gewicht: float | None, ts: datetime, persoon: str = "Onbekend") -> dict[str, Any]:
         """Buzzer starten, foto maken en opslaan in de database."""
-        if self._buzzer is not None:
+        if self._buzzer is not None and config.BUZZER_ENABLED:
             self._buzzer.speel_async()
 
         if self._camera is None:

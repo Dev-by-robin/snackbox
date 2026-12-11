@@ -236,6 +236,97 @@
     });
   }
 
+  // Instellingenpagina
+  const settingsForm = document.getElementById("settings-form");
+  if (settingsForm) {
+    settingsForm.querySelectorAll("input[data-type='bool']").forEach((box) => {
+      box.addEventListener("change", () => {
+        box.nextElementSibling.textContent = box.checked ? "Aan" : "Uit";
+      });
+    });
+
+    function formValues() {
+      const out = {};
+      settingsForm.querySelectorAll("input[data-type]").forEach((el) => {
+        out[el.name] = el.dataset.type === "bool" ? el.checked : el.value;
+      });
+      return out;
+    }
+
+    function fillForm(values) {
+      settingsForm.querySelectorAll("input[data-type]").forEach((el) => {
+        if (!(el.name in values)) return;
+        if (el.dataset.type === "bool") {
+          el.checked = !!values[el.name];
+          el.nextElementSibling.textContent = el.checked ? "Aan" : "Uit";
+        } else {
+          el.value = values[el.name];
+        }
+      });
+    }
+
+    settingsForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        const res = await fetch("/api/settings", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(formValues()),
+        });
+        const data = await res.json();
+        if (data.ok) {
+          fillForm(data.settings); // laat zien wat er echt is opgeslagen (binnen min/max)
+          showToast("Instellingen opgeslagen");
+        } else {
+          showToast(data.error || "Opslaan mislukt");
+        }
+      } catch (_) {
+        showToast("Geen verbinding met de Snackbox");
+      }
+    });
+
+    document.getElementById("btn-reset").addEventListener("click", async () => {
+      if (!window.confirm("Alle instellingen terugzetten naar de standaardwaarden?")) return;
+      const data = await postJson("/api/settings/reset");
+      if (data.ok) {
+        fillForm(data.settings);
+        showToast("Standaardwaarden hersteld");
+      }
+    });
+
+    const testBtn = document.getElementById("btn-test-buzzer");
+    if (testBtn) {
+      testBtn.addEventListener("click", async () => {
+        // eerst opslaan, zodat de test de ingevulde waarden gebruikt
+        settingsForm.requestSubmit();
+        await new Promise((r) => setTimeout(r, 400));
+        try {
+          const res = await fetch("/api/settings/test-buzzer", { method: "POST" });
+          const data = await res.json();
+          showToast(data.ok ? "Buzzer test gestart" : data.error || "Test mislukt");
+        } catch (_) {
+          showToast("Geen verbinding met de Snackbox");
+        }
+      });
+    }
+
+    const wisInput = document.getElementById("wis-bevestig");
+    const wisBtn = document.getElementById("btn-wis");
+    wisInput.addEventListener("input", () => {
+      wisBtn.disabled = wisInput.value.trim() !== "WISSEN";
+    });
+    wisBtn.addEventListener("click", async () => {
+      const res = await postJson("/api/data/wis", { bevestiging: wisInput.value.trim() });
+      if (res.ok) {
+        showToast(`${res.verwijderd} pakmomenten gewist`);
+        wisInput.value = "";
+        wisBtn.disabled = true;
+      } else {
+        showToast(res.error || "Wissen mislukt");
+      }
+    });
+  }
+
   refreshLive();
   setInterval(refreshLive, POLL_INTERVAL_MS);
 })();
