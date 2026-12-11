@@ -139,7 +139,7 @@ def api_test_buzzer():
 
 @app.route("/export/pakmomenten.csv")
 def export_csv():
-    """Alle pakmomenten als CSV, handig voor analyse (bijvoorbeeld in de datascience-workshop)."""
+    """Alle pakmomenten als CSV, handig voor eigen analyse in Excel of Python."""
     uit = io.StringIO()
     schrijver = csv.writer(uit, delimiter=";")
     schrijver.writerow(["id", "datum", "tijd", "gram", "persoon", "foto"])

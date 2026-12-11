@@ -27,42 +27,42 @@ _STANDAARD = {
     "BUZZER_FREQ_HIGH": config.BUZZER_FREQ_HIGH,
     "BOWL_CAPACITY_GRAMS": config.BOWL_CAPACITY_GRAMS,
     "REFRESH_SECONDS": config.REFRESH_SECONDS,
-    "BOX_NAME": "Project Smart World",
+    "BOX_NAME": "Mijn Snackbox",
 }
 
 # key, groep, label, type, min, max, stap, eenheid, uitleg
 DEFINITIES: list[dict[str, Any]] = [
     {"key": "MIN_GRAB_GRAMS", "groep": "Detectie", "label": "Minimale afname", "type": "number",
      "min": 1, "max": 100, "step": 0.5, "unit": "g",
-     "help": "Pas vanaf dit gewicht telt het als pakmoment. Te laag: trillingen geven valse foto's. Te hoog: een klein snoepje wordt gemist."},
+     "help": "Pas vanaf dit gewicht telt het als pakmoment. Te laag: een tik tegen de bak geeft een foto. Te hoog: een klein snoepje wordt gemist."},
     {"key": "STABILIZATION_SECONDS", "groep": "Detectie", "label": "Stabiliseertijd", "type": "number",
      "min": 0.5, "max": 10, "step": 0.1, "unit": "s",
-     "help": "Hoe lang het gewicht stil moet blijven nadat de hand weg is, voordat de foto wordt gemaakt."},
+     "help": "Hoe lang het gewicht stil moet blijven nadat de hand uit de bak is, voordat de pakmoment wordt vastgelegd."},
     {"key": "STABLE_MARGIN_GRAMS", "groep": "Detectie", "label": "Stabiliteitsmarge", "type": "number",
      "min": 0.1, "max": 5, "step": 0.1, "unit": "g",
-     "help": "Zoveel mag het gewicht schommelen en toch als stabiel gelden."},
+     "help": "Zoveel mag het gewicht schommelen en toch als stil gelden. Verhoog dit als de bak op een wiebelig tafeltje staat."},
 
     {"key": "BUZZER_ENABLED", "groep": "Geluid", "label": "Buzzer aan", "type": "bool",
-     "help": "Zet het geluid bij een pakmoment uit, bijvoorbeeld tijdens een presentatie of in de les."},
+     "help": "Zet het geluid bij een pakmoment uit, bijvoorbeeld 's avonds of als er iemand aan het werk of slapen is."},
     {"key": "BUZZER_SECONDS", "groep": "Geluid", "label": "Duur geluid", "type": "number",
      "min": 0.5, "max": 10, "step": 0.5, "unit": "s", "help": "Hoe lang de buzzer klinkt."},
     {"key": "BUZZER_VOLUME", "groep": "Geluid", "label": "Volume", "type": "number",
      "min": 10, "max": 100, "step": 5, "unit": "%",
      "help": "Bij een passieve buzzer regelt de PWM duty cycle het volume (100% = 50% duty cycle)."},
     {"key": "BUZZER_FREQ_LOW", "groep": "Geluid", "label": "Lage toon", "type": "number",
-     "min": 200, "max": 5000, "step": 100, "unit": "Hz", "help": "Eerste toon van de wisselende sirene."},
+     "min": 200, "max": 5000, "step": 100, "unit": "Hz", "help": "Eerste toon van het wisselende alarm."},
     {"key": "BUZZER_FREQ_HIGH", "groep": "Geluid", "label": "Hoge toon", "type": "number",
-     "min": 200, "max": 5000, "step": 100, "unit": "Hz", "help": "Tweede toon van de wisselende sirene."},
+     "min": 200, "max": 5000, "step": 100, "unit": "Hz", "help": "Tweede toon van het wisselende alarm."},
 
     {"key": "BOWL_CAPACITY_GRAMS", "groep": "Snackbak", "label": "Gewicht van een volle bak", "type": "number",
      "min": 50, "max": 5000, "step": 10, "unit": "g",
-     "help": "Hiermee wordt het vulpercentage op het dashboard berekend."},
+     "help": "Hiermee wordt het vulpercentage op het dashboard berekend. Weeg een volle bak en vul dat gewicht hier in."},
 
     {"key": "BOX_NAME", "groep": "Dashboard", "label": "Naam van de box", "type": "text", "max_len": 30,
-     "help": "Staat onder 'Snackbox' in de kop, handig als je meerdere boxen op verschillende plekken hebt."},
+     "help": "Staat onder 'Snackbox' in de kop, bijvoorbeeld de naam van je huis, kantoor of kamer."},
     {"key": "REFRESH_SECONDS", "groep": "Dashboard", "label": "Verversen", "type": "number",
      "min": 1, "max": 60, "step": 1, "unit": "s",
-     "help": "Hoe vaak het dashboard nieuwe data ophaalt (de eis is binnen 1 minuut). Geldt na het herladen van de pagina."},
+     "help": "Hoe vaak het dashboard nieuwe gegevens ophaalt. Geldt na het herladen van de pagina."},
 ]
 
 _DEF_PER_KEY = {d["key"]: d for d in DEFINITIES}
