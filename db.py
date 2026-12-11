@@ -165,6 +165,21 @@ def tag_persoon(event_id: int, persoon: str) -> bool:
         return cur.rowcount > 0
 
 
+def delete_all_pakmomenten() -> int:
+    """Verwijder alle pakmomenten en de bijbehorende foto's. Geeft het aantal pakmomenten terug."""
+    with get_connection() as conn:
+        namen = [r["foto_bestandsnaam"] for r in conn.execute("SELECT foto_bestandsnaam FROM pakmomenten;")]
+        cur = conn.execute("DELETE FROM pakmomenten;")
+        conn.commit()
+        aantal = cur.rowcount
+    for naam in namen:
+        try:
+            (config.PHOTOS_DIR / naam).unlink()
+        except OSError:
+            pass
+    return aantal
+
+
 def count_events() -> int:
     """Tel totaal aantal opgeslagen pakmomenten."""
     with get_connection() as conn:

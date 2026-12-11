@@ -15,9 +15,10 @@ class Buzzer:
         self.pwm = PWMOutputDevice(pin, initial_value=0, frequency=config.BUZZER_FREQ_LOW)
         self._thread = None
 
-    def speel(self, duur: float = config.BUZZER_SECONDS) -> None:
-        """Wisselt tussen 2 tonen."""
-        self.pwm.value = 0.5
+    def speel(self, duur: float | None = None) -> None:
+        """Wisselt tussen 2 tonen. Duur en volume komen uit de instellingen."""
+        duur = config.BUZZER_SECONDS if duur is None else duur
+        self.pwm.value = 0.5 * config.BUZZER_VOLUME / 100  # 50% duty cycle = hardst
         einde = time.time() + duur
         hoog = False
         try:
@@ -28,7 +29,7 @@ class Buzzer:
         finally:
             self.pwm.value = 0
 
-    def speel_async(self, duur: float = config.BUZZER_SECONDS) -> None:
+    def speel_async(self, duur: float | None = None) -> None:
         """Geluid op de achtergrond, zodat het meten doorgaat."""
         if self._thread is not None and self._thread.is_alive():
             return  # klinkt al
