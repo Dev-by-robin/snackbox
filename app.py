@@ -7,9 +7,10 @@ import csv
 import io
 from datetime import datetime
 
-from flask import Flask, Response, jsonify, render_template, request
+from flask import Flask, Response, jsonify, redirect, render_template, request, url_for
 from werkzeug.utils import secure_filename
 
+import auth
 import config
 import db
 import settings
@@ -20,6 +21,7 @@ if config.MODE == "sensor":
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = config.MAX_UPLOAD_BYTES
+auth.init_app(app)
 
 
 @app.context_processor
@@ -100,7 +102,48 @@ def api_tag_event(event_id: int):
     return jsonify({"ok": updated, "event_id": event_id, "persoon": persoon.strip() or "Onbekend"})
 
 
+# --- Beheerderslogin (zie auth.py) ---
+
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    """Inloggen voor de instellingen. Zonder ingesteld wachtwoord blijft alles dicht."""
+    volgende = auth.veilige_volgende(request.values.get("next"))
+    if auth.is_ingelogd():
+        return redirect(volgende)
+
+    fout, status = None, 200
+    if request.method == "POST":
+        wacht = auth.geblokkeerd_seconden()
+        if not auth.csrf_ok():
+            fout, status = "De pagina was verlopen. Probeer het opnieuw.", 400
+        elif wacht:
+            fout, status = f"Te veel foute pogingen. Probeer het over {wacht // 60 + 1} minuten opnieuw.", 429
+        elif auth.controleer_wachtwoord(request.form.get("wachtwoord", "")):
+            auth.wis_fouten()
+            auth.log_in()
+            return redirect(volgende)
+        else:
+            auth.registreer_fout()
+            fout, status = "Onjuist wachtwoord.", 401
+
+    return render_template(
+        "login.html",
+        active_page="login",
+        fout=fout,
+        volgende=volgende,
+        wachtwoord_ingesteld=auth.wachtwoord_ingesteld(),
+    ), status
+
+
+@app.route("/logout", methods=["POST"])
+def logout():
+    if auth.csrf_ok():
+        auth.log_uit()
+    return redirect(url_for("dashboard"))
+
+
 @app.route("/instellingen")
+@auth.login_vereist
 def instellingen():
     """Instellingenpagina: drempels, geluid, dashboard en gegevensbeheer."""
     groepen: dict[str, list] = {}
@@ -120,6 +163,7 @@ def instellingen():
 
 
 @app.route("/api/settings", methods=["GET", "POST"])
+@auth.login_vereist
 def api_settings():
     if request.method == "GET":
         return jsonify({"settings": settings.huidig()})
@@ -131,11 +175,13 @@ def api_settings():
 
 
 @app.route("/api/settings/reset", methods=["POST"])
+@auth.login_vereist
 def api_settings_reset():
     return jsonify({"ok": True, "settings": settings.reset()})
 
 
 @app.route("/api/settings/test-buzzer", methods=["POST"])
+@auth.login_vereist
 def api_test_buzzer():
     test = getattr(sensor_backend, "test_buzzer", None)
     ok = bool(test and test())
@@ -202,6 +248,7 @@ def api_ingest_status():
 
 
 @app.route("/export/pakmomenten.csv")
+@auth.login_vereist
 def export_csv():
     """Alle pakmomenten als CSV, handig voor eigen analyse in Excel of Python."""
     uit = io.StringIO()
@@ -218,6 +265,7 @@ def export_csv():
 
 
 @app.route("/api/data/wis", methods=["POST"])
+@auth.login_vereist
 def api_wis_data():
     """Verwijder alle pakmomenten en foto's. Moet bevestigd worden met het woord WISSEN."""
     payload = request.get_json(silent=True) or {}

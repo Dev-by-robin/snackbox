@@ -41,6 +41,13 @@ BUZZER_PIN = int(os.environ.get("BUZZER_PIN", "18"))  # PWM-geschikte pin voor p
 # Kalibratie van de loadcell (wordt gemaakt met scripts/test_hardware.py --kalibreer)
 CALIBRATION_PATH = Path(os.environ.get("SNACKBOX_CAL_PATH", DATA_DIR / "kalibratie.json"))
 
+# Beheerderslogin voor de instellingen (zie auth.py). Wachtwoord instellen: python scripts/set_password.py
+ADMIN_PASSWORD_FILE = Path(os.environ.get("SNACKBOX_ADMIN_PASSWORD_FILE", DATA_DIR / "admin_password"))
+SECRET_KEY_FILE = Path(os.environ.get("SNACKBOX_SECRET_KEY_FILE", DATA_DIR / "secret_key"))
+SESSION_HOURS = float(os.environ.get("SNACKBOX_SESSION_HOURS", "12"))
+# Alleen aanzetten als het dashboard via https bereikbaar is, anders stuurt de browser de cookie niet mee
+COOKIE_SECURE = os.environ.get("SNACKBOX_COOKIE_SECURE", "0") == "1"
+
 # Buzzer: wisselt tussen 2 tonen
 BUZZER_FREQ_LOW = 2000        # Hz
 BUZZER_FREQ_HIGH = 3000       # Hz

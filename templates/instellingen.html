@@ -2,64 +2,96 @@
 {% block title %}Instellingen — Snackbox{% endblock %}
 
 {% block content %}
-<main class="set-main">
+<main class="page page-settings">
+  <header class="page-head">
+    <div>
+      <h1>Instellingen</h1>
+      <p class="page-sub">Wijzigingen gaan in zodra je op Opslaan drukt</p>
+    </div>
+  </header>
+
+  {# Elke instelling is een rij: links label en uitleg, rechts het invoerveld (vaste breedte, dus alles op één lijn). #}
   <form id="settings-form" class="set-grid" autocomplete="off">
     {% for groep, items in groepen.items() %}
-    <section class="set-card">
-      <h2 class="mix-side-title">{{ groep }}</h2>
+    <section class="card set-card">
+      <header class="card-head"><h2>{{ groep }}</h2></header>
       {% for s in items %}
-      <div class="set-field">
-        <label for="set-{{ s.key }}">{{ s.label }}</label>
-        {% if s.type == 'bool' %}
-        <label class="set-switch">
-          <input type="checkbox" id="set-{{ s.key }}" name="{{ s.key }}" data-type="bool" {% if s.value %}checked{% endif %}>
-          <span>{{ 'Aan' if s.value else 'Uit' }}</span>
-        </label>
-        {% elif s.type == 'text' %}
-        <input type="text" id="set-{{ s.key }}" name="{{ s.key }}" data-type="text" maxlength="{{ s.max_len }}" value="{{ s.value }}">
-        {% else %}
-        <div class="set-num">
-          <input type="number" id="set-{{ s.key }}" name="{{ s.key }}" data-type="number"
-                 min="{{ s.min }}" max="{{ s.max }}" step="{{ s.step }}" value="{{ s.value }}">
-          <span class="set-unit">{{ s.unit }}</span>
+      <div class="set-row">
+        <div class="set-text">
+          <label for="set-{{ s.key }}">{{ s.label }}</label>
+          <small class="help">{{ s.help }}</small>
         </div>
-        {% endif %}
-        <small class="set-help">{{ s.help }}</small>
+        <div class="set-control">
+          {% if s.type == 'bool' %}
+          <label class="switch">
+            <input type="checkbox" id="set-{{ s.key }}" name="{{ s.key }}" data-type="bool" {% if s.value %}checked{% endif %}>
+            <span>{{ 'Aan' if s.value else 'Uit' }}</span>
+          </label>
+          {% elif s.type == 'text' %}
+          <input type="text" class="input" id="set-{{ s.key }}" name="{{ s.key }}" data-type="text" maxlength="{{ s.max_len }}" value="{{ s.value }}">
+          {% else %}
+          <div class="input-unit">
+            <input type="number" class="input" id="set-{{ s.key }}" name="{{ s.key }}" data-type="number"
+                   min="{{ s.min }}" max="{{ s.max }}" step="{{ s.step }}" value="{{ s.value }}">
+            <span>{{ s.unit }}</span>
+          </div>
+          {% endif %}
+        </div>
       </div>
       {% endfor %}
       {% if groep == 'Geluid' %}
-      <button type="button" class="set-btn secondary" id="btn-test-buzzer">Test buzzer</button>
+      <div class="set-row">
+        <div class="set-text">
+          <span class="set-label">Testen</span>
+          <small class="help">Slaat eerst op en laat de buzzer daarna kort klinken.</small>
+        </div>
+        <div class="set-control">
+          <button type="button" class="btn btn-ghost" id="btn-test-buzzer">Test buzzer</button>
+        </div>
+      </div>
       {% endif %}
     </section>
     {% endfor %}
 
-    <section class="set-card">
-      <h2 class="mix-side-title">Systeem (alleen lezen)</h2>
-      <div class="mix-list">
-        <div class="mix-row"><span>Sensorstatus</span><strong>{{ bak_status.sensor_status }}</strong></div>
-        <div class="mix-row"><span>Loadcell gekalibreerd</span><strong>{{ 'ja' if kalibratie_aanwezig else 'nee' }}</strong></div>
-        <div class="mix-row"><span>Pakmomenten opgeslagen</span><strong>{{ aantal_events }}</strong></div>
-        <div class="mix-row"><span>Fotoformaat</span><strong>{{ foto_formaat }}</strong></div>
-        <div class="mix-row"><span>Database</span><strong class="set-path">{{ db_pad }}</strong></div>
-      </div>
-      <small class="set-help">Pinnen, fotoformaat en kalibratie van de weegschaal zijn technische instellingen. Die pas je aan in <code>config.py</code> en ze gaan in na een herstart van de service.</small>
+    <section class="card set-card">
+      <header class="card-head"><h2>Systeem</h2><span class="card-meta">alleen lezen</span></header>
+      <dl class="kv">
+        <div><dt>Sensorstatus</dt><dd>{{ bak_status.sensor_status }}</dd></div>
+        <div><dt>Loadcell gekalibreerd</dt><dd>{{ 'ja' if kalibratie_aanwezig else 'nee' }}</dd></div>
+        <div><dt>Pakmomenten opgeslagen</dt><dd>{{ aantal_events }}</dd></div>
+        <div><dt>Fotoformaat</dt><dd>{{ foto_formaat }}</dd></div>
+        <div><dt>Database</dt><dd class="kv-path">{{ db_pad }}</dd></div>
+      </dl>
+      <small class="help set-note">Pinnen, fotoformaat en kalibratie van de weegschaal zijn technische instellingen. Die pas je aan in <code>config.py</code> en ze gaan in na een herstart van de service.</small>
     </section>
 
-    <section class="set-card">
-      <h2 class="mix-side-title">Gegevens</h2>
-      <a class="set-btn secondary" href="{{ url_for('export_csv') }}">Download pakmomenten (CSV)</a>
-      <div class="set-field danger">
-        <label for="wis-bevestig">Alle pakmomenten en foto's wissen</label>
-        <input type="text" id="wis-bevestig" placeholder="typ WISSEN" autocomplete="off">
-        <button type="button" class="set-btn danger" id="btn-wis" disabled>Alles wissen</button>
-        <small class="set-help">Handig om met een schone lei te beginnen, bijvoorbeeld na het testen. Dit kan niet ongedaan gemaakt worden.</small>
+    <section class="card set-card">
+      <header class="card-head"><h2>Gegevens</h2></header>
+      <div class="set-row">
+        <div class="set-text">
+          <span class="set-label">Exporteren</span>
+          <small class="help">Alle pakmomenten als CSV, voor Excel of Python.</small>
+        </div>
+        <div class="set-control">
+          <a class="btn btn-ghost" href="{{ url_for('export_csv') }}">Download CSV</a>
+        </div>
+      </div>
+      <div class="set-row set-row-danger">
+        <div class="set-text">
+          <label for="wis-bevestig">Alles wissen</label>
+          <small class="help">Verwijdert alle pakmomenten en foto's, bijvoorbeeld na het testen. Dit kan niet ongedaan gemaakt worden.</small>
+        </div>
+        <div class="set-control set-control-stack">
+          <input type="text" class="input" id="wis-bevestig" placeholder="typ WISSEN" autocomplete="off">
+          <button type="button" class="btn btn-danger" id="btn-wis" disabled>Alles wissen</button>
+        </div>
       </div>
     </section>
   </form>
 
-  <div class="set-bar">
-    <button type="button" class="set-btn secondary" id="btn-reset">Standaardwaarden</button>
-    <button type="submit" form="settings-form" class="set-btn" id="btn-save">Opslaan</button>
+  <div class="savebar">
+    <button type="button" class="btn btn-ghost" id="btn-reset">Standaardwaarden</button>
+    <button type="submit" form="settings-form" class="btn btn-primary" id="btn-save">Opslaan</button>
   </div>
 </main>
 {% endblock %}

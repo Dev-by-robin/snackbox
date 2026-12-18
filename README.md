@@ -100,3 +100,19 @@ SNACKBOX_MODE=sensor SNACKBOX_SERVER_URL=http://192.168.1.11 python3 sensor_main
 ```
 
 Instellingen zoals drempels en geluid staan op de Pi (`data/` en `config.py`). De instellingenpagina op de server past die niet aan.
+
+## Inloggen voor de instellingen
+
+De instellingen, de CSV-export en het wissen van gegevens zijn alleen bereikbaar voor de beheerder. Het dashboard en de Hall of Shame blijven open.
+
+Stel het wachtwoord in op de machine waar het dashboard draait (de Pi in `standalone`, de server in `dashboard`-modus):
+
+```bash
+python3 scripts/set_password.py
+```
+
+- Er is geen standaardwachtwoord: zolang je dit niet hebt gedaan, blijven de instellingen dicht.
+- Het wachtwoord wordt alleen als hash opgeslagen in `data/admin_password`. Gebruik minstens 8 tekens.
+- Je blijft 12 uur ingelogd (`SNACKBOX_SESSION_HOURS`). Na 5 foute pogingen is inloggen vanaf dat IP-adres 15 minuten geblokkeerd.
+- Iedereen direct uitloggen: verwijder `data/secret_key` en herstart de service.
+- Draait het dashboard achter https, zet dan `SNACKBOX_COOKIE_SECURE=1`.
