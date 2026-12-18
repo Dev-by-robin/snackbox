@@ -1,4 +1,4 @@
-/* Snackbox — Live polling, thema-wissel, taggen en lightbox */
+/* Snackbox — live verversen, licht/donker, taggen en lightbox */
 
 (function () {
   "use strict";
@@ -8,17 +8,29 @@
   let lightboxOpen = false;
   let reloadPending = false;
 
-  // Thema-dropdown (Basis / Twix / Mars / Bounty)
-  const themeSelect = document.getElementById("theme-select");
-  if (themeSelect) {
-    const savedTheme = localStorage.getItem("snackbox_theme") || "basis";
-    themeSelect.value = savedTheme;
-    document.documentElement.setAttribute("data-theme", savedTheme);
-    themeSelect.addEventListener("change", () => {
-      const chosen = themeSelect.value;
-      document.documentElement.setAttribute("data-theme", chosen);
-      localStorage.setItem("snackbox_theme", chosen);
+  // Licht/donker. Zonder eigen keuze volgt de pagina het apparaat.
+  const root = document.documentElement;
+  const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
+  const themeToggle = document.getElementById("theme-toggle");
+  if (themeToggle) {
+    themeToggle.addEventListener("click", () => {
+      const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      root.setAttribute("data-theme", next);
+      localStorage.setItem("snackbox_theme", next);
     });
+  }
+  darkQuery.addEventListener("change", (e) => {
+    const saved = localStorage.getItem("snackbox_theme");
+    if (saved !== "light" && saved !== "dark") {
+      root.setAttribute("data-theme", e.matches ? "dark" : "light");
+    }
+  });
+
+  const liveEl = document.getElementById("live");
+  function setLive(ok) {
+    if (!liveEl) return;
+    liveEl.classList.toggle("is-off", !ok);
+    liveEl.textContent = ok ? "Live" : "Offline";
   }
 
   const toastEl = document.getElementById("toast");
@@ -34,120 +46,108 @@
 
   function escapeHtml(str) {
     const div = document.createElement("div");
-    div.textContent = str;
+    div.textContent = String(str);
     return div.innerHTML;
+  }
+
+  function setText(id, text) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = text;
+  }
+
+  function datumKort(datum, tijd) {
+    // "2026-12-18", "12:41:07" -> "18-12 · 12:41"
+    return `${datum.slice(8, 10)}-${datum.slice(5, 7)} · ${tijd.slice(0, 5)}`;
   }
 
   function updateScale(bakStatus) {
     if (!bakStatus) return;
-    const weightEl = document.getElementById("lcd-weight");
+    setText("lcd-weight", `${Number(bakStatus.huidig_gewicht).toFixed(1)} g`);
+    setText("scale-pct", `${bakStatus.vulpercentage}% vol`);
     const meterEl = document.getElementById("scale-meter-fill");
-    if (weightEl) {
-      weightEl.textContent = `${Number(bakStatus.huidig_gewicht).toFixed(1)} g`;
-    }
-    if (meterEl) {
-      meterEl.style.width = `${bakStatus.vulpercentage}%`;
-    }
+    if (meterEl) meterEl.style.width = `${bakStatus.vulpercentage}%`;
   }
 
+  // Dezelfde opbouw als templates/dashboard.html; houd die twee gelijk.
   function updateDashboard(data) {
     const stats = data.stats;
     if (!stats) return;
 
-    const todayCount = document.getElementById("kpi-today-count");
-    const todayGrams = document.getElementById("kpi-today-grams");
-    const peakHour = document.getElementById("kpi-peak-hour");
-    const peakSub = document.getElementById("kpi-peak-sub");
-    const totalGrams = document.getElementById("kpi-total-grams");
-    const totalSub = document.getElementById("kpi-total-sub");
+    setText("kpi-today-count", `${stats.vandaag.aantal}x`);
+    setText("kpi-today-grams", `${Number(stats.vandaag.totaal_gram).toFixed(1)} g`);
+    setText("kpi-peak-hour", stats.piekuur.label);
+    setText("kpi-peak-sub", `${stats.piekuur.aantal}x in dit uur`);
+    setText("kpi-total-grams", `${Math.round(stats.totaal.totaal_gram)} g`);
+    setText("kpi-total-sub", `${stats.totaal.aantal}x · gem. ${Number(stats.totaal.gem_gram).toFixed(1)} g`);
 
-    if (todayCount) todayCount.textContent = `${stats.vandaag.aantal}x`;
-    if (todayGrams) todayGrams.textContent = `${Number(stats.vandaag.totaal_gram).toFixed(1)} g`;
-    if (peakHour) peakHour.textContent = stats.piekuur.label;
-    if (peakSub) peakSub.textContent = `${stats.piekuur.aantal}x pakmomenten in dit uur`;
-    if (totalGrams) totalGrams.textContent = `${Math.round(stats.totaal.totaal_gram)} g`;
-    if (totalSub) {
-      totalSub.textContent = `${stats.totaal.aantal}x • gem. ${Number(stats.totaal.gem_gram).toFixed(1)} g/keer`;
-    }
-
-    // 01 — Gram per dag
     const dailyChart = document.getElementById("daily-chart");
     if (dailyChart && Array.isArray(stats.per_dag)) {
       const maxG = Math.max(10, ...stats.per_dag.map((d) => d.totaal_gram));
+      const laatste = stats.per_dag.length - 1;
       dailyChart.innerHTML = stats.per_dag
-        .map((d) => {
-          const pct = Math.round((d.totaal_gram / maxG) * 100);
-          return `
-            <div class="mix-bcol" title="${escapeHtml(d.datum)}: ${d.aantal}x (${d.totaal_gram}g)">
-              <span>${Math.round(d.totaal_gram)}g</span>
-              <div class="mix-btrack"><div class="mix-bfill" style="height: ${pct}%;"></div></div>
-              <span>${escapeHtml(d.dag_kort)} <small>(${d.aantal}x)</small></span>
-            </div>`;
-        })
+        .map((d, i) => `
+          <div class="col${i === laatste ? " is-hl" : ""}" title="${escapeHtml(d.datum)}: ${d.aantal}x (${d.totaal_gram} g)">
+            <span class="col-val">${Math.round(d.totaal_gram)}</span>
+            <div class="col-track"><div class="col-fill" style="height: ${Math.round((d.totaal_gram / maxG) * 100)}%;"></div></div>
+            <span class="col-lbl">${i === laatste ? "Vandaag" : escapeHtml(d.dag_kort)}</span>
+          </div>`)
         .join("");
     }
 
-    // 02 — Pakmomenten per uur
     const hourChart = document.getElementById("hour-chart");
     if (hourChart && Array.isArray(stats.piekuren)) {
       const maxC = Math.max(1, ...stats.piekuren.map((h) => h.aantal));
       hourChart.innerHTML = stats.piekuren
-        .map((h) => {
-          const pct = Math.round((h.aantal / maxC) * 100);
-          const isPeak = h.aantal === maxC && h.aantal > 0;
-          return `
-            <div class="mix-hcol" title="${escapeHtml(h.label)}:00 — ${h.aantal}x (${h.totaal_gram}g)">
-              <div class="mix-htrack">
-                <div class="mix-hfill ${isPeak ? "peak" : ""}" style="height: ${pct}%;"></div>
-              </div>
-              <span class="mix-hlbl">${h.uur % 3 === 0 ? escapeHtml(h.label) : ""}</span>
-            </div>`;
-        })
+        .map((h) => `
+          <div class="col${h.aantal === maxC && h.aantal > 0 ? " is-hl" : ""}" title="${escapeHtml(h.label)}:00 — ${h.aantal}x (${h.totaal_gram} g)">
+            <div class="col-track"><div class="col-fill" style="height: ${Math.round((h.aantal / maxC) * 100)}%;"></div></div>
+            <span class="col-lbl">${h.uur % 3 === 0 ? escapeHtml(h.label) : ""}</span>
+          </div>`)
         .join("");
     }
 
-    // Laatste pakmomenten
-    const receiptList = document.getElementById("receipt-list");
-    if (receiptList && Array.isArray(data.recent_events)) {
-      if (data.recent_events.length === 0) {
-        receiptList.innerHTML = `<div class="mix-row"><span>Nog geen pakmomenten gemeten.</span></div>`;
-      } else {
-        receiptList.innerHTML = data.recent_events
-          .map(
-            (ev) => `
-            <div class="mix-row">
-              <span>${escapeHtml(ev.persoon)} • ${escapeHtml(ev.datum.slice(5))} ${escapeHtml(ev.tijd.slice(0, 5))}</span>
-              <strong>-${Number(ev.gram).toFixed(1)} g</strong>
-            </div>`
-          )
-          .join("");
-      }
-    }
-
-    // Top snackers
     const snackerList = document.getElementById("snacker-list");
     if (snackerList && Array.isArray(stats.top_snackers)) {
-      if (stats.top_snackers.length === 0) {
-        snackerList.innerHTML = `<div class="mix-row"><span>Nog geen pakmomenten</span></div>`;
-      } else {
-        snackerList.innerHTML = stats.top_snackers
-          .map(
-            (s, i) => `
-            <div class="mix-row">
-              <span>#${i + 1} ${escapeHtml(s.persoon)}</span>
-              <strong>${Number(s.totaal_gram).toFixed(1)} g (${s.aantal}x)</strong>
-            </div>`
-          )
-          .join("");
-      }
+      const maxS = (stats.top_snackers[0] && stats.top_snackers[0].totaal_gram) || 1;
+      snackerList.innerHTML = stats.top_snackers.length
+        ? stats.top_snackers
+            .map((s) => `
+              <li class="rank-row">
+                <span class="rank-name">${escapeHtml(s.persoon)}</span>
+                <span class="rank-val">${Math.round(s.totaal_gram)} g · ${s.aantal}x</span>
+                <span class="rank-bar"><i style="width: ${Math.round((s.totaal_gram / maxS) * 100)}%;"></i></span>
+              </li>`)
+            .join("")
+        : `<li class="empty">Nog geen pakmomenten</li>`;
+    }
+
+    const receiptList = document.getElementById("receipt-list");
+    if (receiptList && Array.isArray(data.recent_events)) {
+      receiptList.innerHTML = data.recent_events.length
+        ? data.recent_events
+            .map((ev) => `
+              <li class="feed-row">
+                <span class="avatar" aria-hidden="true">${escapeHtml(ev.persoon.slice(0, 1).toUpperCase())}</span>
+                <span class="feed-main">
+                  <strong>${escapeHtml(ev.persoon)}</strong>
+                  <small>${escapeHtml(datumKort(ev.datum, ev.tijd))}</small>
+                </span>
+                <span class="feed-val">&minus;${Number(ev.gram).toFixed(1)} g</span>
+              </li>`)
+            .join("")
+        : `<li class="empty">Nog geen pakmomenten gemeten.</li>`;
     }
   }
 
   async function refreshLive() {
     try {
       const res = await fetch("/api/stats", { cache: "no-store" });
-      if (!res.ok) return;
+      if (!res.ok) {
+        setLive(false);
+        return;
+      }
       const data = await res.json();
+      setLive(true);
       updateScale(data.bak_status);
 
       const page = document.body.dataset.page;
@@ -165,16 +165,21 @@
         lastKnownTotalCount = currentTotal;
       }
     } catch (_) {
-      // Negeer tijdelijke netwerkonderbreking (NFR 2)
+      setLive(false); // tijdelijke netwerkonderbreking (NFR 2), volgende ronde opnieuw
     }
   }
 
+  // POST met JSON. Stuurt het CSRF-token mee (alleen aanwezig als je bent ingelogd).
+  // Is de sessie verlopen (401), dan ga je terug naar de loginpagina.
+  const csrfMeta = document.querySelector("meta[name='csrf-token']");
   async function postJson(url, body = {}) {
-    const res = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
+    const headers = { "Content-Type": "application/json" };
+    if (csrfMeta) headers["X-CSRF-Token"] = csrfMeta.content;
+    const res = await fetch(url, { method: "POST", headers, body: JSON.stringify(body) });
+    if (res.status === 401) {
+      window.location.href = `/login?next=${encodeURIComponent(window.location.pathname)}`;
+      return { ok: false, error: "Log opnieuw in" };
+    }
     return res.json();
   }
 
@@ -200,17 +205,14 @@
   const lightboxCaption = document.getElementById("lightbox-caption");
 
   function openLightbox(img) {
-    const card = img.closest(".polaroid");
-    const parts = [
-      card.querySelector(".polaroid-meta strong"),
-      card.querySelector(".gram-sticker"),
-      card.querySelector(".tag-badge"),
-    ]
+    const card = img.closest(".shot");
+    const parts = [".shot-who", ".shot-date", ".shot-gram"]
+      .map((sel) => card.querySelector(sel))
       .map((el) => (el ? el.textContent.trim() : ""))
       .filter(Boolean);
     lightboxImg.src = img.src;
     lightboxImg.alt = img.alt;
-    lightboxCaption.textContent = parts.join(" • ");
+    lightboxCaption.textContent = parts.join(" · ");
     lightbox.classList.add("open");
     lightboxOpen = true;
   }
@@ -225,7 +227,7 @@
 
   if (lightbox) {
     document.getElementById("shame-grid").addEventListener("click", (e) => {
-      const img = e.target.closest(".polaroid-img-wrap img");
+      const img = e.target.closest(".shot-media img");
       if (img) openLightbox(img);
     });
     lightbox.addEventListener("click", (e) => {
@@ -268,12 +270,7 @@
     settingsForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       try {
-        const res = await fetch("/api/settings", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(formValues()),
-        });
-        const data = await res.json();
+        const data = await postJson("/api/settings", formValues());
         if (data.ok) {
           fillForm(data.settings); // laat zien wat er echt is opgeslagen (binnen min/max)
           showToast("Instellingen opgeslagen");
@@ -301,8 +298,7 @@
         settingsForm.requestSubmit();
         await new Promise((r) => setTimeout(r, 400));
         try {
-          const res = await fetch("/api/settings/test-buzzer", { method: "POST" });
-          const data = await res.json();
+          const data = await postJson("/api/settings/test-buzzer");
           showToast(data.ok ? "Buzzer test gestart" : data.error || "Test mislukt");
         } catch (_) {
           showToast("Geen verbinding met de Snackbox");

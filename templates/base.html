@@ -5,37 +5,50 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Snackbox{% endblock %}</title>
   <script>
+    // Licht of donker: eigen keuze uit localStorage, anders de instelling van het apparaat.
     (function () {
-      var t = localStorage.getItem("snackbox_theme") || "basis";
+      var t = localStorage.getItem("snackbox_theme");
+      if (t !== "light" && t !== "dark") {
+        t = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      }
       document.documentElement.setAttribute("data-theme", t);
     })();
   </script>
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/snackbar.css', v='v3') }}">
+  {% if ingelogd %}<meta name="csrf-token" content="{{ csrf_token() }}">{% endif %}
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/snackbar.css', v='v6') }}">
 </head>
 <body data-page="{{ active_page }}" data-refresh-ms="{{ (refresh_seconds * 1000)|int }}">
-  <div class="app-shell">
-    <header class="mix-head">
-      <div class="mix-brand">
-        <h1>Snackbox</h1>
-        <small>{{ box_name }}</small>
-      </div>
-      <nav class="mix-head-right" aria-label="Hoofdnavigatie">
-        <a href="{{ url_for('dashboard') }}" class="mix-tab {% if active_page == 'dashboard' %}active{% endif %}">
-          Dashboard
-        </a>
-        <a href="{{ url_for('hall_of_shame') }}" class="mix-tab {% if active_page == 'hall_of_shame' %}active{% endif %}">
-          Hall of Shame
-        </a>
-        <a href="{{ url_for('instellingen') }}" class="mix-tab {% if active_page == 'instellingen' %}active{% endif %}">
-          Instellingen
-        </a>
-        <select id="theme-select" class="mix-select" aria-label="Kies thema">
-          <option value="basis">Basis</option>
-          <option value="twix">Twix</option>
-          <option value="mars">Mars</option>
-          <option value="bounty">Bounty</option>
-        </select>
+  <div class="shell">
+    <header class="topbar">
+      <a class="brand" href="{{ url_for('dashboard') }}">
+        <img src="{{ url_for('static', filename='favicon.svg') }}" alt="" width="34" height="34">
+        <span>
+          <strong>Snackbox</strong>
+          <small>{{ box_name }}</small>
+        </span>
+      </a>
+
+      <nav class="nav" aria-label="Hoofdnavigatie">
+        {% for endpoint, label in [('dashboard', 'Dashboard'), ('hall_of_shame', 'Hall of Shame'), ('instellingen', 'Instellingen')] %}
+        <a href="{{ url_for(endpoint) }}" class="nav-link{% if active_page == endpoint %} active{% endif %}"
+           {% if active_page == endpoint %}aria-current="page"{% endif %}>{{ label }}</a>
+        {% endfor %}
       </nav>
+
+      <div class="topbar-end">
+        <span class="live" id="live" title="Verbinding met de Snackbox">Live</span>
+        {% if ingelogd %}
+        <form method="post" action="{{ url_for('logout') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn-ghost btn-sm" title="Uitloggen als beheerder">Uitloggen</button>
+        </form>
+        {% endif %}
+        <button type="button" class="icon-btn" id="theme-toggle" aria-label="Wissel tussen licht en donker">
+          <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+        </button>
+      </div>
     </header>
 
     {% block content %}{% endblock %}
@@ -43,6 +56,6 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="{{ url_for('static', filename='js/snackbar.js', v='v3') }}"></script>
+  <script src="{{ url_for('static', filename='js/snackbar.js', v='v5') }}"></script>
 </body>
 </html>

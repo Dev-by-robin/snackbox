@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Inloggen — Snackbox{% endblock %}
+
+{% block content %}
+<main class="page page-login">
+  <section class="card login-card">
+    <img src="{{ url_for('static', filename='favicon.svg') }}" alt="" width="48" height="48">
+    <h1>Instellingen</h1>
+    {% if wachtwoord_ingesteld %}
+    <p class="page-sub">Log in als beheerder om de Snackbox aan te passen.</p>
+
+    {% if fout %}<p class="alert" role="alert">{{ fout }}</p>{% endif %}
+
+    <form method="post" action="{{ url_for('login') }}" class="login-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="next" value="{{ volgende }}">
+      <div class="field">
+        <label for="wachtwoord">Wachtwoord</label>
+        <input type="password" class="input" id="wachtwoord" name="wachtwoord"
+               autocomplete="current-password" required autofocus>
+      </div>
+      <button type="submit" class="btn btn-primary">Inloggen</button>
+    </form>
+    {% else %}
+    <p class="page-sub">Er is nog geen beheerderswachtwoord ingesteld, dus de instellingen zijn dicht.</p>
+    <p class="help">Stel het in op de machine waar het dashboard draait:</p>
+    <pre class="code">python scripts/set_password.py</pre>
+    {% endif %}
+  </section>
+</main>
+{% endblock %}
