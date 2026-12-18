@@ -69,3 +69,33 @@ sudo systemctl enable --now snackbox.service
 ```bash
 python scripts/test_db.py
 ```
+
+## Pi en dashboard op aparte machines
+
+Standaard (`SNACKBOX_MODE=standalone`) draait alles op de Pi, zoals hierboven. Het kan ook gesplitst:
+
+| Machine | Modus | Start | Service |
+|---|---|---|---|
+| Server (Debian) | `dashboard` | `app.py` | `scripts/snackbox-dashboard.service` |
+| Raspberry Pi | `sensor` | `sensor_main.py` | `scripts/snackbox-sensor.service` |
+
+De Pi slaat elk pakmoment eerst lokaal op en stuurt het daarna (met foto) naar de server. Is de server of het wifi weg, dan blijft alles lokaal staan en wordt het later alsnog verstuurd. De Pi heeft in deze modus geen eigen webserver.
+
+### Server (dashboard-modus)
+
+```bash
+cd /opt/snackbox
+source venv/bin/activate
+pip install -r requirements.txt
+SNACKBOX_MODE=dashboard python3 app.py
+```
+
+De server gebruikt geen sensor-libraries. Zorg dat de server een vast IP heeft. De ontvang-endpoints (`/api/ingest/...`) hebben geen inlog en zijn bedoeld voor het lokale netwerk (geen port-forwarding).
+
+### Pi (sensor-modus)
+
+```bash
+SNACKBOX_MODE=sensor SNACKBOX_SERVER_URL=http://192.168.1.11:5000 python3 sensor_main.py
+```
+
+Instellingen zoals drempels en geluid staan op de Pi (`data/` en `config.py`). De instellingenpagina op de server past die niet aan.

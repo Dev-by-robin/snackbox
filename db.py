@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sqlite3
+import uuid
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -46,6 +47,7 @@ def init_db() -> None:
             );
             """
         )
+        _migreer(conn)
         now_iso = datetime.now().strftime("%Y-%m-%dT%H:%M:%S")
         conn.execute(
             """
@@ -57,14 +59,32 @@ def init_db() -> None:
         conn.commit()
 
 
+def _migreer(conn: sqlite3.Connection) -> None:
+    """Voeg de kolommen voor het doorsturen naar de server toe aan een bestaande database."""
+    kolommen = {r["name"] for r in conn.execute("PRAGMA table_info(pakmomenten);")}
+    if "bron_id" not in kolommen:
+        conn.execute("ALTER TABLE pakmomenten ADD COLUMN bron_id TEXT;")
+    if "gesynchroniseerd" not in kolommen:
+        # bestaande regels tellen als al verstuurd, zodat oude testdata niet naar de server gaat
+        conn.execute("ALTER TABLE pakmomenten ADD COLUMN gesynchroniseerd INTEGER NOT NULL DEFAULT 1;")
+    conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_pakmomenten_bron_id ON pakmomenten(bron_id);")
+
+
 def log_pakmoment(
     gram: float,
     foto_bestandsnaam: str,
     timestamp: datetime | None = None,
     persoon: str = "Onbekend",
     is_demo: bool = False,
+    bron_id: str | None = None,
 ) -> int:
-    """Sla een nieuw pakmoment op en geef het nieuwe record-ID terug."""
+    """Sla een nieuw pakmoment op en geef het nieuwe record-ID terug.
+
+    bron_id is een uniek ID per pakmoment, zodat de server een opnieuw verstuurd pakmoment herkent.
+    In modus 'sensor' wordt het pakmoment gemarkeerd als nog niet naar de server gestuurd.
+    """
+    bron_id = bron_id or uuid.uuid4().hex
+    gesynchroniseerd = 0 if config.MODE == "sensor" else 1
     ts = timestamp or datetime.now()
     datum = ts.strftime("%Y-%m-%d")
     tijd = ts.strftime("%H:%M:%S")
@@ -74,13 +94,37 @@ def log_pakmoment(
     with get_connection() as conn:
         cursor = conn.execute(
             """
-            INSERT INTO pakmomenten (datum, tijd, timestamp, gram, foto_bestandsnaam, persoon, is_demo)
-            VALUES (?, ?, ?, ?, ?, ?, ?);
+            INSERT INTO pakmomenten
+                (datum, tijd, timestamp, gram, foto_bestandsnaam, persoon, is_demo, bron_id, gesynchroniseerd)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
             """,
-            (datum, tijd, ts_iso, gram_clean, foto_bestandsnaam, persoon.strip() or "Onbekend", int(is_demo)),
+            (datum, tijd, ts_iso, gram_clean, foto_bestandsnaam, persoon.strip() or "Onbekend", int(is_demo),
+             bron_id, gesynchroniseerd),
         )
         conn.commit()
         return int(cursor.lastrowid)
+
+
+def get_pakmoment_id_by_bron(bron_id: str) -> int | None:
+    """Zoek een pakmoment op bron_id. None als het nog niet bestaat."""
+    with get_connection() as conn:
+        row = conn.execute("SELECT id FROM pakmomenten WHERE bron_id = ?;", (bron_id,)).fetchone()
+        return int(row["id"]) if row else None
+
+
+def get_unsynced(limit: int = 20) -> list[dict[str, Any]]:
+    """Pakmomenten die nog niet naar de server zijn gestuurd, oudste eerst (alleen modus 'sensor')."""
+    with get_connection() as conn:
+        rows = conn.execute(
+            "SELECT * FROM pakmomenten WHERE gesynchroniseerd = 0 ORDER BY id ASC LIMIT ?;", (limit,)
+        ).fetchall()
+    return [dict(r) for r in rows]
+
+
+def mark_synced(event_id: int) -> None:
+    with get_connection() as conn:
+        conn.execute("UPDATE pakmomenten SET gesynchroniseerd = 1 WHERE id = ?;", (event_id,))
+        conn.commit()
 
 
 def update_bak_status(

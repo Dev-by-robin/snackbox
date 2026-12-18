@@ -4,6 +4,23 @@ import os
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent
+
+# Werkingsmodus:
+#   standalone  alles op 1 machine (sensoren + dashboard), zoals voorheen. Standaard.
+#   dashboard   alleen webserver, zonder sensoren. Ontvangt data van de Pi (server).
+#   sensor      alleen sensoren, zonder webserver. Stuurt data naar de server (Pi, via sensor_main.py).
+MODE = os.environ.get("SNACKBOX_MODE", "standalone").strip().lower()
+if MODE not in ("standalone", "dashboard", "sensor"):
+    raise ValueError(f"SNACKBOX_MODE moet standalone, dashboard of sensor zijn, niet {MODE!r}")
+
+# Alleen voor modus 'sensor': waar de Pi zijn data naartoe stuurt, bijv. http://192.168.1.11:5000
+SERVER_URL = os.environ.get("SNACKBOX_SERVER_URL", "").strip().rstrip("/")
+SYNC_INTERVAL = float(os.environ.get("SNACKBOX_SYNC_INTERVAL", "5"))      # seconden tussen sync-rondes
+STATUS_HEARTBEAT = float(os.environ.get("SNACKBOX_STATUS_HEARTBEAT", "30"))  # status minstens zo vaak sturen
+SYNC_TIMEOUT = float(os.environ.get("SNACKBOX_SYNC_TIMEOUT", "10"))        # seconden per HTTP-verzoek
+
+# Maximale uploadgrootte van een foto op de server (modus 'dashboard')
+MAX_UPLOAD_BYTES = int(os.environ.get("SNACKBOX_MAX_UPLOAD_MB", "10")) * 1024 * 1024
 DATA_DIR = Path(os.environ.get("SNACKBOX_DATA_DIR", BASE_DIR / "data"))
 DB_PATH = Path(os.environ.get("SNACKBOX_DB_PATH", DATA_DIR / "snackbox.db"))
 PHOTOS_DIR = Path(os.environ.get("SNACKBOX_PHOTOS_DIR", BASE_DIR / "static" / "photos"))

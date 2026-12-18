@@ -15,3 +15,13 @@ class SensorBackend(ABC):
     @abstractmethod
     def stop(self) -> None:
         """Stop achtergrond-uitlezing netjes."""
+
+
+class NullBackend(SensorBackend):
+    """Doet niets. Voor de dashboard-server, die geen sensoren heeft."""
+
+    def start(self) -> None:
+        pass
+
+    def stop(self) -> None:
+        pass

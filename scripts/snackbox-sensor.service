@@ -1,0 +1,18 @@
+[Unit]
+Description=Snackbox Sensoren (Pi, stuurt data naar de dashboard-server)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=pi
+WorkingDirectory=/home/pi/snackbox
+Environment=SNACKBOX_MODE=sensor
+# Pas het IP aan naar dat van de dashboard-server
+Environment=SNACKBOX_SERVER_URL=http://192.168.1.11:5000
+ExecStart=/home/pi/snackbox/venv/bin/python /home/pi/snackbox/sensor_main.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

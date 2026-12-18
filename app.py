@@ -8,13 +8,18 @@ import io
 from datetime import datetime
 
 from flask import Flask, Response, jsonify, render_template, request
+from werkzeug.utils import secure_filename
 
 import config
 import db
 import settings
 from sensors import create_sensor_backend
 
+if config.MODE == "sensor":
+    raise SystemExit("SNACKBOX_MODE=sensor heeft geen webserver. Start sensor_main.py in plaats van app.py.")
+
 app = Flask(__name__)
+app.config["MAX_CONTENT_LENGTH"] = config.MAX_UPLOAD_BYTES
 
 
 @app.context_processor
@@ -135,6 +140,65 @@ def api_test_buzzer():
     test = getattr(sensor_backend, "test_buzzer", None)
     ok = bool(test and test())
     return jsonify({"ok": ok, "error": None if ok else "Geen buzzer beschikbaar"}), (200 if ok else 503)
+
+
+# --- Ontvangen van data van de Pi (alleen in modus 'dashboard', alleen lokaal netwerk, zie NFR 5) ---
+
+@app.route("/api/ingest/pakmoment", methods=["POST"])
+def api_ingest_pakmoment():
+    """Ontvang een pakmoment (en foto) van de Pi. Een opnieuw verstuurd pakmoment geeft geen dubbele regel."""
+    if config.MODE != "dashboard":
+        return jsonify({"ok": False, "error": "alleen beschikbaar in dashboard-modus"}), 404
+
+    bron_id = request.form.get("bron_id", "").strip()
+    if not bron_id or len(bron_id) > 64:
+        return jsonify({"ok": False, "error": "bron_id ontbreekt of is te lang"}), 400
+    bestaand = db.get_pakmoment_id_by_bron(bron_id)
+    if bestaand is not None:
+        return jsonify({"ok": True, "event_id": bestaand, "dubbel": True})
+
+    try:
+        gram = float(request.form["gram"])
+        ts = datetime.fromisoformat(request.form["timestamp"])
+    except (KeyError, ValueError):
+        return jsonify({"ok": False, "error": "gram of timestamp ontbreekt of is ongeldig"}), 400
+
+    foto = request.files.get("foto")
+    naam = secure_filename(request.form.get("foto_bestandsnaam", "")) or f"pak_{bron_id[:12]}.jpg"
+    if not naam.lower().endswith((".jpg", ".jpeg")):
+        return jsonify({"ok": False, "error": "alleen jpg-foto's"}), 400
+    if foto is not None:
+        config.PHOTOS_DIR.mkdir(parents=True, exist_ok=True)
+        if (config.PHOTOS_DIR / naam).exists():
+            naam = f"{bron_id[:8]}_{naam}"
+        foto.save(config.PHOTOS_DIR / naam)
+
+    event_id = db.log_pakmoment(
+        gram=gram,
+        foto_bestandsnaam=naam,
+        timestamp=ts,
+        persoon=request.form.get("persoon", "Onbekend"),
+        bron_id=bron_id,
+    )
+    return jsonify({"ok": True, "event_id": event_id, "dubbel": False}), 201
+
+
+@app.route("/api/ingest/status", methods=["POST"])
+def api_ingest_status():
+    """Ontvang de live status van de bak van de Pi (gewicht, sensorstatus, laatste melding)."""
+    if config.MODE != "dashboard":
+        return jsonify({"ok": False, "error": "alleen beschikbaar in dashboard-modus"}), 404
+    payload = request.get_json(silent=True) or {}
+    try:
+        gewicht = float(payload["huidig_gewicht"])
+    except (KeyError, TypeError, ValueError):
+        return jsonify({"ok": False, "error": "huidig_gewicht ontbreekt of is ongeldig"}), 400
+    db.update_bak_status(
+        huidig_gewicht=gewicht,
+        sensor_status=str(payload.get("sensor_status", ""))[:60] or None,
+        laatste_melding=str(payload.get("laatste_melding", ""))[:300] or None,
+    )
+    return jsonify({"ok": True})
 
 
 @app.route("/export/pakmomenten.csv")
