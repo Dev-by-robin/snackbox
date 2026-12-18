@@ -16,7 +16,7 @@
   </script>
   {% if ingelogd %}<meta name="csrf-token" content="{{ csrf_token() }}">{% endif %}
   <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/snackbar.css', v='v6') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/snackbar.css', v='v9') }}">
 </head>
 <body data-page="{{ active_page }}" data-refresh-ms="{{ (refresh_seconds * 1000)|int }}">
   <div class="shell">
@@ -56,6 +56,6 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="{{ url_for('static', filename='js/snackbar.js', v='v5') }}"></script>
+  <script src="{{ url_for('static', filename='js/snackbar.js', v='v6') }}"></script>
 </body>
 </html>

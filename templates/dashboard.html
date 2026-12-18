@@ -25,13 +25,13 @@
       <strong class="kpi-value" id="kpi-total-grams">{{ "%.0f"|format(stats.totaal.totaal_gram) }} g</strong>
       <span class="kpi-sub" id="kpi-total-sub">{{ stats.totaal.aantal }}x · gem. {{ "%.1f"|format(stats.totaal.gem_gram) }} g</span>
     </article>
-    <article class="kpi">
+    {# De tegel loopt vol zoals de bak zelf: --vul is het vulpercentage. Onder 20% wordt hij rood. #}
+    <article class="kpi kpi-scale{% if bak_status.vulpercentage < 20 %} is-low{% endif %}" id="kpi-scale"
+             style="--vul: {{ bak_status.vulpercentage }}%;" title="Vulpercentage van de snackbak">
+      <div class="kpi-scale-fill" aria-hidden="true"></div>
       <span class="kpi-label">Gewicht bak</span>
       <strong class="kpi-value" id="lcd-weight">{{ "%.1f"|format(bak_status.huidig_gewicht) }} g</strong>
-      <div class="meter" title="Vulpercentage van de snackbak">
-        <div id="scale-meter-fill" style="width: {{ bak_status.vulpercentage }}%;"></div>
-      </div>
-      <span class="kpi-sub" id="scale-pct">{{ bak_status.vulpercentage }}% vol</span>
+      <span class="kpi-sub" id="scale-pct">{{ bak_status.vulpercentage }}% vol{% if bak_status.vulpercentage < 20 %} · bijna leeg{% endif %}</span>
     </article>
   </section>
 

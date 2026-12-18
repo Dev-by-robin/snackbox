@@ -63,9 +63,14 @@
   function updateScale(bakStatus) {
     if (!bakStatus) return;
     setText("lcd-weight", `${Number(bakStatus.huidig_gewicht).toFixed(1)} g`);
-    setText("scale-pct", `${bakStatus.vulpercentage}% vol`);
-    const meterEl = document.getElementById("scale-meter-fill");
-    if (meterEl) meterEl.style.width = `${bakStatus.vulpercentage}%`;
+    const pct = Number(bakStatus.vulpercentage);
+    const laag = pct < 20; // zelfde grens als in templates/dashboard.html
+    setText("scale-pct", `${pct}% vol${laag ? " · bijna leeg" : ""}`);
+    const tegel = document.getElementById("kpi-scale");
+    if (tegel) {
+      tegel.style.setProperty("--vul", `${pct}%`);
+      tegel.classList.toggle("is-low", laag);
+    }
   }
 
   // Dezelfde opbouw als templates/dashboard.html; houd die twee gelijk.
