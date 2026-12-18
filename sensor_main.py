@@ -10,6 +10,7 @@ import logging
 import signal
 import threading
 
+import auth
 import config
 import db
 import settings
@@ -23,7 +24,10 @@ def main() -> None:
     if config.MODE != "sensor":
         raise SystemExit("Zet SNACKBOX_MODE=sensor om sensor_main.py te gebruiken.")
     if not config.SERVER_URL:
-        raise SystemExit("Zet SNACKBOX_SERVER_URL, bijvoorbeeld http://192.168.1.11:5000")
+        raise SystemExit("Zet SNACKBOX_SERVER_URL, bijvoorbeeld http://192.168.1.11")
+    if not auth.gedeelde_sleutel():
+        raise SystemExit("Geen gedeelde sleutel. Haal hem op de server op met 'python3 scripts/shared_key.py' "
+                         "en zet hem hier met 'python3 scripts/shared_key.py --zet <sleutel>'.")
 
     settings.laad()
     db.init_db()

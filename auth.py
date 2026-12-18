@@ -156,6 +156,47 @@ def login_vereist(view):
     return wrapper
 
 
+# --- Gedeelde sleutel tussen Pi en server ---
+
+MIN_SLEUTEL_LENGTE = 24
+
+
+def gedeelde_sleutel() -> str:
+    """De sleutel uit SNACKBOX_SHARED_KEY of data/shared_key. Leeg als er geen is."""
+    if os.environ.get("SNACKBOX_SHARED_KEY", "").strip():
+        return os.environ["SNACKBOX_SHARED_KEY"].strip()
+    pad = config.SHARED_KEY_FILE
+    return pad.read_text().strip() if pad.exists() else ""
+
+
+def maak_gedeelde_sleutel() -> str:
+    sleutel = secrets.token_urlsafe(32)
+    _schrijf_geheim(config.SHARED_KEY_FILE, sleutel)
+    return sleutel
+
+
+def zet_gedeelde_sleutel(sleutel: str) -> None:
+    sleutel = sleutel.strip()
+    if len(sleutel) < MIN_SLEUTEL_LENGTE or any(c.isspace() for c in sleutel):
+        raise ValueError(f"De sleutel moet minstens {MIN_SLEUTEL_LENGTE} tekens zonder spaties hebben.")
+    _schrijf_geheim(config.SHARED_KEY_FILE, sleutel)
+
+
+def sleutel_vereist(view):
+    """Voor de Pi -> server endpoints: header 'Authorization: Bearer <gedeelde sleutel>' is verplicht."""
+
+    @wraps(view)
+    def wrapper(*args, **kwargs):
+        verwacht = gedeelde_sleutel()
+        kop = request.headers.get("Authorization", "")
+        gekregen = kop[len("Bearer "):] if kop.startswith("Bearer ") else ""
+        if not verwacht or not hmac.compare_digest(verwacht.encode(), gekregen.encode()):
+            return jsonify({"ok": False, "error": "Ongeldige of ontbrekende sleutel"}), 401
+        return view(*args, **kwargs)
+
+    return wrapper
+
+
 def init_app(app: Flask) -> None:
     app.config.update(
         SECRET_KEY=_secret_key(),

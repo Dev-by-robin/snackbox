@@ -1,6 +1,18 @@
 {% extends "base.html" %}
 {% block title %}Dashboard — Snackbox{% endblock %}
 
+{% block topbar_extra %}
+{# Iedereen ziet de stand; alleen de beheerder kan schakelen. Niet ingelogd -> klik gaat naar de login. #}
+<button type="button" class="pill-btn{% if not buzzer_aan %} is-off{% endif %}" id="buzzer-toggle"
+        aria-pressed="{{ 'true' if buzzer_aan else 'false' }}"
+        data-login-url="{{ url_for('login', next=url_for('dashboard')) }}"
+        title="{% if ingelogd %}Klik om de buzzer {{ 'uit' if buzzer_aan else 'aan' }} te zetten{% else %}Log in als beheerder om de buzzer te schakelen{% endif %}">
+  <svg class="icon-bell" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+  <svg class="icon-bell-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/><path d="M3 3l18 18"/></svg>
+  <span id="buzzer-label">{{ 'Buzzer aan' if buzzer_aan else 'Buzzer uit' }}</span>
+</button>
+{% endblock %}
+
 {% block content %}
 {# Dezelfde opbouw maakt snackbar.js bij elke verversing opnieuw; houd die twee gelijk. #}
 <main class="dash">

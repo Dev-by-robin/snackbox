@@ -48,6 +48,10 @@ SESSION_HOURS = float(os.environ.get("SNACKBOX_SESSION_HOURS", "12"))
 # Alleen aanzetten als het dashboard via https bereikbaar is, anders stuurt de browser de cookie niet mee
 COOKIE_SECURE = os.environ.get("SNACKBOX_COOKIE_SECURE", "0") == "1"
 
+# Gedeelde sleutel tussen Pi (sensor) en server (dashboard), op beide machines gelijk.
+# Maken/tonen: python scripts/shared_key.py   (of zet SNACKBOX_SHARED_KEY)
+SHARED_KEY_FILE = Path(os.environ.get("SNACKBOX_SHARED_KEY_FILE", DATA_DIR / "shared_key"))
+
 # Buzzer: wisselt tussen 2 tonen
 BUZZER_FREQ_LOW = 2000        # Hz
 BUZZER_FREQ_HIGH = 3000       # Hz

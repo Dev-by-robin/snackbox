@@ -18,6 +18,8 @@ from sensors import create_sensor_backend
 
 if config.MODE == "sensor":
     raise SystemExit("SNACKBOX_MODE=sensor heeft geen webserver. Start sensor_main.py in plaats van app.py.")
+if config.MODE == "dashboard" and not auth.gedeelde_sleutel():
+    raise SystemExit("Geen gedeelde sleutel voor de Pi. Maak er een met: python3 scripts/shared_key.py")
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = config.MAX_UPLOAD_BYTES
@@ -51,6 +53,7 @@ def dashboard():
         stats=stats,
         bak_status=status,
         recent_events=recent,
+        buzzer_aan=config.BUZZER_ENABLED,
     )
 
 
@@ -81,6 +84,7 @@ def api_stats():
             "stats": db.get_dashboard_stats(),
             "bak_status": db.get_bak_status(),
             "recent_events": db.get_pakmomenten(limit=8),
+            "buzzer_aan": config.BUZZER_ENABLED,
         }
     )
 
@@ -159,6 +163,8 @@ def instellingen():
         kalibratie_aanwezig=config.CALIBRATION_PATH.exists(),
         db_pad=str(config.DB_PATH),
         foto_formaat="max" if config.PHOTO_SIZE is None else "x".join(map(str, config.PHOTO_SIZE)),
+        # De server heeft zelf geen buzzer; in dashboard-modus kan hij dus niet testen.
+        buzzer_test=config.MODE != "dashboard",
     )
 
 
@@ -188,9 +194,19 @@ def api_test_buzzer():
     return jsonify({"ok": ok, "error": None if ok else "Geen buzzer beschikbaar"}), (200 if ok else 503)
 
 
-# --- Ontvangen van data van de Pi (alleen in modus 'dashboard', alleen lokaal netwerk, zie NFR 5) ---
+# --- Uitwisseling met de Pi (alleen in modus 'dashboard'). Elk verzoek moet de gedeelde sleutel meesturen. ---
+
+@app.route("/api/ingest/settings")
+@auth.sleutel_vereist
+def api_ingest_settings():
+    """De Pi haalt hier elke sync-ronde de instellingen op; de server is de enige plek waar je ze wijzigt."""
+    if config.MODE != "dashboard":
+        return jsonify({"ok": False, "error": "alleen beschikbaar in dashboard-modus"}), 404
+    return jsonify({"ok": True, "settings": settings.huidig()})
+
 
 @app.route("/api/ingest/pakmoment", methods=["POST"])
+@auth.sleutel_vereist
 def api_ingest_pakmoment():
     """Ontvang een pakmoment (en foto) van de Pi. Een opnieuw verstuurd pakmoment geeft geen dubbele regel."""
     if config.MODE != "dashboard":
@@ -230,6 +246,7 @@ def api_ingest_pakmoment():
 
 
 @app.route("/api/ingest/status", methods=["POST"])
+@auth.sleutel_vereist
 def api_ingest_status():
     """Ontvang de live status van de bak van de Pi (gewicht, sensorstatus, laatste melding)."""
     if config.MODE != "dashboard":

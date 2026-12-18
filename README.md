@@ -81,6 +81,8 @@ Standaard (`SNACKBOX_MODE=standalone`) draait alles op de Pi, zoals hierboven. H
 
 De Pi slaat elk pakmoment eerst lokaal op en stuurt het daarna (met foto) naar de server. Is de server of het wifi weg, dan blijft alles lokaal staan en wordt het later alsnog verstuurd. De Pi heeft in deze modus geen eigen webserver.
 
+De instellingen wijzig je alleen op de server (instellingenpagina of de buzzerknop op het dashboard). De Pi haalt ze elke sync-ronde op (standaard elke 5 seconden) en past ze meteen toe. Is de server weg, dan houdt de Pi de laatst bekende instellingen.
+
 ### Server (dashboard-modus)
 
 ```bash
@@ -88,18 +90,22 @@ cd /opt/snackbox
 python3 -m venv /root/venv          # alleen de eerste keer
 source /root/venv/bin/activate
 pip install -r requirements.txt
+python3 scripts/shared_key.py       # maakt de gedeelde sleutel en toont hem
 SNACKBOX_MODE=dashboard SNACKBOX_PORT=80 python3 app.py   # als root, want poort 80
 ```
 
-De server gebruikt geen sensor-libraries. Zorg dat de server een vast IP heeft. De dashboard-service gebruikt poort 80 (`SNACKBOX_PORT=80`, dus zonder poortnummer in de URL) en de venv in `/root/venv`. Poort 80 vereist root, daarom heeft de service geen `User=`. Pas de paden aan als jouw server anders is ingericht. De ontvang-endpoints (`/api/ingest/...`) hebben geen inlog en zijn bedoeld voor het lokale netwerk (geen port-forwarding).
+De server gebruikt geen sensor-libraries. Zorg dat de server een vast IP heeft. De dashboard-service gebruikt poort 80 (`SNACKBOX_PORT=80`, dus zonder poortnummer in de URL) en de venv in `/root/venv`. Poort 80 vereist root, daarom heeft de service geen `User=`. Pas de paden aan als jouw server anders is ingericht. De endpoints voor de Pi (`/api/ingest/...`) accepteren alleen verzoeken met de gedeelde sleutel; de server start niet zonder sleutel. Ze zijn bedoeld voor het lokale netwerk (geen port-forwarding).
 
 ### Pi (sensor-modus)
 
 ```bash
+python3 scripts/shared_key.py --zet <sleutel van de server>   # eenmalig
 SNACKBOX_MODE=sensor SNACKBOX_SERVER_URL=http://192.168.1.11 python3 sensor_main.py
 ```
 
-Instellingen zoals drempels en geluid staan op de Pi (`data/` en `config.py`). De instellingenpagina op de server past die niet aan.
+De Pi start niet zonder sleutel. Weigert de server de sleutel, dan meldt de Pi dat in het log (`journalctl -u snackbox-sensor`) en probeert hij het elke minuut opnieuw; de pakmomenten blijven dan lokaal bewaard. Een nieuwe sleutel maak je met `python3 scripts/shared_key.py --nieuw` op de server; zet hem daarna opnieuw op de Pi en herstart beide services.
+
+Technische instellingen (pinnen, kalibratie van de weegschaal, fotoformaat) blijven op de Pi zelf, in `config.py` en `data/`.
 
 ## Inloggen voor de instellingen
 

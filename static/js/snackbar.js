@@ -154,6 +154,7 @@
       const data = await res.json();
       setLive(true);
       updateScale(data.bak_status);
+      if (typeof data.buzzer_aan === "boolean") toonBuzzer(data.buzzer_aan);
 
       const page = document.body.dataset.page;
       if (page === "dashboard") {
@@ -186,6 +187,46 @@
       return { ok: false, error: "Log opnieuw in" };
     }
     return res.json();
+  }
+
+  // Buzzer aan/uit op het dashboard. Alleen de beheerder kan schakelen (er is dan een CSRF-token);
+  // wie niet is ingelogd gaat naar de login en komt daarna terug op het dashboard.
+  const buzzerBtn = document.getElementById("buzzer-toggle");
+  let buzzerBezig = false;
+
+  function toonBuzzer(aan) {
+    if (!buzzerBtn || buzzerBezig) return;
+    buzzerBtn.classList.toggle("is-off", !aan);
+    buzzerBtn.setAttribute("aria-pressed", aan ? "true" : "false");
+    setText("buzzer-label", aan ? "Buzzer aan" : "Buzzer uit");
+    if (csrfMeta) buzzerBtn.title = `Klik om de buzzer ${aan ? "uit" : "aan"} te zetten`;
+  }
+
+  if (buzzerBtn) {
+    buzzerBtn.addEventListener("click", async () => {
+      if (!csrfMeta) {
+        window.location.href = buzzerBtn.dataset.loginUrl;
+        return;
+      }
+      const nieuw = buzzerBtn.getAttribute("aria-pressed") !== "true";
+      buzzerBezig = true;
+      buzzerBtn.disabled = true;
+      try {
+        const data = await postJson("/api/settings", { BUZZER_ENABLED: nieuw });
+        buzzerBezig = false;
+        if (data.ok) {
+          toonBuzzer(data.settings.BUZZER_ENABLED);
+          showToast(data.settings.BUZZER_ENABLED ? "Buzzer staat aan" : "Buzzer staat uit");
+        } else {
+          showToast(data.error || "Schakelen mislukt");
+        }
+      } catch (_) {
+        showToast("Geen verbinding met de Snackbox");
+      } finally {
+        buzzerBezig = false;
+        buzzerBtn.disabled = false;
+      }
+    });
   }
 
   // Inline taggen op Hall of Shame

@@ -218,6 +218,59 @@ a {
   stroke-linejoin: round;
 }
 
+/* Buzzer aan/uit (dashboard) */
+.pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 13px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.pill-btn:hover:not(:disabled) {
+  background: var(--surface-2);
+}
+
+.pill-btn:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.pill-btn svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.pill-btn.is-off {
+  border-color: color-mix(in srgb, var(--danger) 45%, var(--line));
+  background: color-mix(in srgb, var(--danger) 10%, var(--surface));
+  color: var(--danger);
+}
+
+.pill-btn .icon-bell-off,
+.pill-btn.is-off .icon-bell {
+  display: none;
+}
+
+.pill-btn.is-off .icon-bell-off {
+  display: block;
+}
+
 [data-theme="dark"] .icon-moon,
 :root:not([data-theme="dark"]) .icon-sun {
   display: none;
@@ -1227,7 +1280,8 @@ body[data-page="instellingen"] .toast {
   }
 
   .brand small,
-  .live {
+  .live,
+  .pill-btn span {
     display: none;
   }
 
