@@ -85,17 +85,18 @@ De Pi slaat elk pakmoment eerst lokaal op en stuurt het daarna (met foto) naar d
 
 ```bash
 cd /opt/snackbox
-source venv/bin/activate
+python3 -m venv /root/venv          # alleen de eerste keer
+source /root/venv/bin/activate
 pip install -r requirements.txt
-SNACKBOX_MODE=dashboard python3 app.py
+SNACKBOX_MODE=dashboard SNACKBOX_PORT=80 python3 app.py   # als root, want poort 80
 ```
 
-De server gebruikt geen sensor-libraries. Zorg dat de server een vast IP heeft. De ontvang-endpoints (`/api/ingest/...`) hebben geen inlog en zijn bedoeld voor het lokale netwerk (geen port-forwarding).
+De server gebruikt geen sensor-libraries. Zorg dat de server een vast IP heeft. De dashboard-service gebruikt poort 80 (`SNACKBOX_PORT=80`, dus zonder poortnummer in de URL) en de venv in `/root/venv`. Poort 80 vereist root, daarom heeft de service geen `User=`. Pas de paden aan als jouw server anders is ingericht. De ontvang-endpoints (`/api/ingest/...`) hebben geen inlog en zijn bedoeld voor het lokale netwerk (geen port-forwarding).
 
 ### Pi (sensor-modus)
 
 ```bash
-SNACKBOX_MODE=sensor SNACKBOX_SERVER_URL=http://192.168.1.11:5000 python3 sensor_main.py
+SNACKBOX_MODE=sensor SNACKBOX_SERVER_URL=http://192.168.1.11 python3 sensor_main.py
 ```
 
 Instellingen zoals drempels en geluid staan op de Pi (`data/` en `config.py`). De instellingenpagina op de server past die niet aan.
